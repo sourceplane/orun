@@ -198,6 +198,20 @@ func (l *LiveRegion) PrintBlock(lines []string) {
 	l.draw()
 }
 
+// Interject runs fn with the live region erased and redraws the region after
+// it. Anything written to the terminal by another route (a direct write to
+// stdout, or to stderr on the same screen) must go through here: a line
+// written below the region moves the cursor, so the next clear would erase
+// that line and leave the region's first line behind. fn must not call back
+// into the region.
+func (l *LiveRegion) Interject(fn func()) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.clearRegion()
+	fn()
+	l.draw()
+}
+
 // clearRegion clears any previously rendered live rows. Caller holds mu.
 func (l *LiveRegion) clearRegion() {
 	if !l.tty || l.lastRendered <= 0 {

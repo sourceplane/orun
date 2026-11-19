@@ -260,7 +260,10 @@ type Runner struct {
 	// reading the legacy on-disk state.json. Set at the start of Run.
 	liveState *execmodel.ExecState
 
-	live          *ui.LiveRegion
+	live *ui.LiveRegion
+	// forceLiveTTY draws the live region on a writer that is not a terminal,
+	// so a test can replay the escape sequences it emits.
+	forceLiveTTY  bool
 	gha           *ui.GHARenderer
 	groupMu       sync.Mutex
 	currentGroup  string
@@ -555,7 +558,7 @@ func (r *Runner) Run(plan *model.Plan) (runErr error) {
 
 	r.groupMultiEnv = singleEnvironment(orderedJobs) == ""
 	r.initComponentCounts(orderedJobs)
-	r.live = ui.NewLiveRegion(r.Stdout, ui.IsInteractiveWriter(r.Stdout), r.Color)
+	r.live = ui.NewLiveRegion(r.Stdout, r.forceLiveTTY || ui.IsInteractiveWriter(r.Stdout), r.Color)
 	if ui.IsGitHubActions() {
 		r.gha = ui.NewGHARenderer(r.Stdout)
 	}
@@ -1138,7 +1141,9 @@ func (r *Runner) executeJob(job model.PlanJob, jobState *execmodel.JobState, exe
 				jobState.LastError = fmt.Sprintf("materialize: %v", matErr)
 				jobState.FinishedAt = time.Now().UTC().Format(time.RFC3339)
 			})
-			fmt.Fprintf(r.Stderr, "  %s %s: materialize failed: %v\n", ui.Red(r.Color, "✗"), job.ID, matErr)
+			r.withPrintLock(func() {
+				fmt.Fprintf(r.Stderr, "  %s %s: materialize failed: %v\n", ui.Red(r.Color, "✗"), job.ID, matErr)
+			})
 			summary.addFailed()
 			if r.Hooks != nil && r.Hooks.AfterJobTerminal != nil {
 				r.Hooks.AfterJobTerminal(job.ID, false, jobState.LastError)
@@ -1157,7 +1162,9 @@ func (r *Runner) executeJob(job model.PlanJob, jobState *execmodel.JobState, exe
 				jobState.LastError = fmt.Sprintf("secret outputs: %v", pubErr)
 				jobState.FinishedAt = time.Now().UTC().Format(time.RFC3339)
 			})
-			fmt.Fprintf(r.Stderr, "  %s %s: secret outputs failed: %v\n", ui.Red(r.Color, "✗"), job.ID, pubErr)
+			r.withPrintLock(func() {
+				fmt.Fprintf(r.Stderr, "  %s %s: secret outputs failed: %v\n", ui.Red(r.Color, "✗"), job.ID, pubErr)
+			})
 			summary.addFailed()
 			if r.Hooks != nil && r.Hooks.AfterJobTerminal != nil {
 				r.Hooks.AfterJobTerminal(job.ID, false, jobState.LastError)
@@ -1191,6 +1198,10 @@ func (r *Runner) executeJob(job model.PlanJob, jobState *execmodel.JobState, exe
 			r.Hooks.AfterJobTerminal(job.ID, false, jobState.LastError)
 		}
 	} else {
+		// A step failure printed its own block; the job is no longer in flight.
+		if r.live != nil {
+			r.live.RemoveRow(job.ID)
+		}
 		r.ghaFinishFailedJob(job, jobReport, time.Since(jobStartedAt))
 	}
 

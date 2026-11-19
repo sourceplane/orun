@@ -116,9 +116,16 @@ func (r *Runner) shouldPrintPreflight(jobs []model.PlanJob) bool {
 	return len(jobs) > 1
 }
 
+// withPrintLock serializes direct writes to the run's stdout/stderr. While the
+// live region is on screen the write is interjected above it, so the region's
+// line accounting stays right; fn must not call r.live itself.
 func (r *Runner) withPrintLock(fn func()) {
 	r.printMu.Lock()
 	defer r.printMu.Unlock()
+	if r.live != nil {
+		r.live.Interject(fn)
+		return
+	}
 	fn()
 }
 

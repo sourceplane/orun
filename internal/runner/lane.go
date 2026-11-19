@@ -215,7 +215,7 @@ func (r *Runner) runScheduled(planJobs, jobs []model.PlanJob, execState *execmod
 						summary.addWaiting(1)
 						rec.status, rec.note = laneBlocked, err.Error()
 						fail(err)
-						fmt.Fprintf(r.Stderr, "  %s\n", err)
+						r.withPrintLock(func() { fmt.Fprintf(r.Stderr, "  %s\n", err) })
 						return
 					}
 				case laneMode, r.JobID != "" && r.SkipLocalDepsForJob:
