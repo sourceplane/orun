@@ -1,6 +1,0 @@
-[mcp_servers.orun]
-command = "../orun/orun"
-args = [
-    "mcp",
-    "serve",
-]
