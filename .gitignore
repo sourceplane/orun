@@ -68,3 +68,10 @@ Thumbs.db
 
 # Local workspace state (content-addressed store, refs, live registries)
 .orun/
+
+# Secrets and local tool state (never commit)
+*.pem
+*.key
+.wrangler/
+.codex/
+tui-profile.ndjson
