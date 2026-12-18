@@ -25,8 +25,13 @@ ARCH="$(uname -m)"
 
 case "$OS" in
   darwin|linux) ;;
+  mingw*|msys*|cygwin*|windows*)
+    echo "error: this script installs orun on macOS and Linux. On Windows, run this in PowerShell:" >&2
+    echo "  irm https://raw.githubusercontent.com/${REPO}/main/install.ps1 | iex" >&2
+    exit 1
+    ;;
   *)
-    echo "error: unsupported OS: $OS (supported: darwin, linux)" >&2
+    echo "error: unsupported OS: $OS (supported: darwin, linux; Windows has install.ps1)" >&2
     exit 1
     ;;
 esac

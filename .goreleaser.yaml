@@ -13,13 +13,16 @@ builds:
     goos:
       - darwin
       - linux
+      - windows
     goarch:
       - amd64
       - arm64
     hooks:
       post:
         - mkdir -p dist/bin/{{ .Os }}/{{ .Arch }}
-        - cp {{ .Path }} dist/bin/{{ .Os }}/{{ .Arch }}/orun
+        # Ext is .exe on Windows and empty elsewhere. provider.yaml packages
+        # the darwin and linux binaries from here into the kiox image.
+        - cp {{ .Path }} dist/bin/{{ .Os }}/{{ .Arch }}/orun{{ .Ext }}
 
 archives:
   - id: orun-archive
@@ -27,6 +30,11 @@ archives:
       - orun
     formats:
       - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    # install.sh, install.ps1 and CI build these names: do not change them.
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
 
 checksum:
