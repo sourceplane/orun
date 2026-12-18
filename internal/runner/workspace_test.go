@@ -53,7 +53,7 @@ func isSymlinkTo(t *testing.T, path, target string) bool {
 		return false
 	}
 	got, _ := os.Readlink(path)
-	return got == target
+	return filepath.ToSlash(got) == filepath.ToSlash(target)
 }
 
 func TestStage_WorkspaceNeverCopiesGitAndPointsGitAtTheSource(t *testing.T) {

@@ -201,8 +201,8 @@ func TestFallbackTicksDegraded(t *testing.T) {
 
 func TestClassifyLongestMatch(t *testing.T) {
 	dirs := map[string]Topic{
-		"/w/refs":             TopicRuns,
-		"/w/objectmodel/refs": TopicCatalog,
+		filepath.FromSlash("/w/refs"):             TopicRuns,
+		filepath.FromSlash("/w/objectmodel/refs"): TopicCatalog,
 	}
 	if got := classify("/w/objectmodel/refs/catalogs/current", dirs); got != TopicCatalog {
 		t.Fatalf("got %s", got)

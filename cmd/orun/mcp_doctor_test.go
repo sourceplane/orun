@@ -47,6 +47,10 @@ func TestDoctorPathMismatch(t *testing.T) {
 	if !warn.warn || !warn.ok {
 		t.Errorf("PATH mismatch is a warning, not a failure: %+v", warn)
 	}
+	// The warning names the resolved path: C:\Users\RUNNER~1 reads in full.
+	if resolved, err := filepath.EvalSymlinks(other); err == nil {
+		other = resolved
+	}
 	if !strings.Contains(warn.line, other) || !strings.Contains(warn.line, "NOT this binary") {
 		t.Errorf("warning must name the shadowing binary: %q", warn.line)
 	}

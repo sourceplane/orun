@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 
 	"github.com/sourceplane/orun/internal/executor"
@@ -92,7 +93,7 @@ func TestStepExecContextNoTfEnvWithoutProviderOrComponent(t *testing.T) {
 func TestStepExecContextKeepsTheResolvedWorkingDir(t *testing.T) {
 	r := &Runner{}
 	resolved := r.resolveStepWorkingDir("/repo/apps/x", "../..")
-	if resolved != "/repo" {
+	if resolved != filepath.FromSlash("/repo") {
 		t.Fatalf("resolved = %q, want /repo", resolved)
 	}
 	ctx, cancel, err := r.stepExecContext(executor.ExecContext{}, model.PlanJob{ID: "j", UID: "u"}, model.PlanStep{WorkingDirectory: "../.."}, resolved, nil)
@@ -100,7 +101,7 @@ func TestStepExecContextKeepsTheResolvedWorkingDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cancel()
-	if ctx.WorkDir != "/repo" {
+	if ctx.WorkDir != filepath.FromSlash("/repo") {
 		t.Fatalf("WorkDir = %q, want /repo (applied once)", ctx.WorkDir)
 	}
 }

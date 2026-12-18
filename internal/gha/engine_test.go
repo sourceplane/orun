@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -86,11 +87,29 @@ func TestProcessWorkflowCommandsParsesLegacyCommands(t *testing.T) {
 	}
 }
 
+// newTestEngine is an engine that lets go of its jobs' Terraform cache locks
+// when the test ends. The process would do it by exiting, but Windows does not
+// delete a file that is open, so the test's directory could not be removed.
+func newTestEngine(t *testing.T, options Options) *Engine {
+	t.Helper()
+	engine := NewEngine(options)
+	t.Cleanup(func() {
+		engine.mu.Lock()
+		defer engine.mu.Unlock()
+		for id, state := range engine.jobs {
+			engine.releaseTerraformSlot(state.terraformSlot)
+			_ = os.RemoveAll(state.tempDir)
+			delete(engine.jobs, id)
+		}
+	})
+	return engine
+}
+
 func TestEngineJobsGetIsolatedHomeDirectories(t *testing.T) {
 	t.Parallel()
 
 	workspaceDir := t.TempDir()
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -132,7 +151,7 @@ func TestEngineRunStepOrunEnvAliasesGithubEnv(t *testing.T) {
 	t.Parallel()
 
 	workspaceDir := t.TempDir()
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -227,7 +246,7 @@ runs:
 		t.Fatalf("write action metadata: %v", err)
 	}
 
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -328,7 +347,7 @@ func TestEngineStepToStepEnvPreservesAWSSessionToken(t *testing.T) {
 	fakeToken := "IQoJb3JpZ2luX2VjEBYaCXVzLWVhc3QtMSJI+MEY/CIQC5p+Fc/bVfJi3mEXAMPLEKEY/LhDs/3tCGz=="
 
 	workspaceDir := t.TempDir()
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -380,7 +399,7 @@ func TestEngineEnvIsolationBetweenJobs(t *testing.T) {
 	t.Parallel()
 
 	workspaceDir := t.TempDir()
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -432,7 +451,7 @@ func TestEngineRunStepReceivesSecretEnvAsTopLayer(t *testing.T) {
 	t.Parallel()
 
 	workspaceDir := t.TempDir()
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -513,7 +532,7 @@ console.log('installed');
 		t.Fatal(err)
 	}
 
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -586,7 +605,7 @@ func TestEngineGivesConcurrentJobsTheirOwnTerraformPluginCache(t *testing.T) {
 
 	workspaceDir := t.TempDir()
 	cacheDir := filepath.Join(workspaceDir, ".cache", "actions")
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     cacheDir,
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -648,7 +667,7 @@ func TestEngineExportsTheStoreVariablePnpmReads(t *testing.T) {
 
 	workspaceDir := t.TempDir()
 	cacheDir := filepath.Join(workspaceDir, ".cache", "actions")
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     cacheDir,
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -669,7 +688,13 @@ func TestEngineExportsTheStoreVariablePnpmReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := filepath.Join(cacheDir, "shared", "pnpm-store")
-	if out != want+"|"+want+"|"+want {
+	all := want + "|" + want + "|" + want
+	if runtime.GOOS == "windows" {
+		// The last two names differ only in case: one variable there, which
+		// Git Bash shows under one of them.
+		all = want + "|" + want + "|"
+	}
+	if out != all {
 		t.Fatalf("store variables = %q, want all three = %q (pnpm 10 reads npm_config_store_dir)", out, want)
 	}
 }
@@ -704,7 +729,7 @@ console.log("Tool tool version '1.0.0' has been cached at " + dir);
 		t.Fatal(err)
 	}
 
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -752,7 +777,7 @@ func TestEngineTerraformSlotsAreExclusiveAcrossEngines(t *testing.T) {
 	workspaceDir := t.TempDir()
 	cacheDir := filepath.Join(workspaceDir, ".cache", "actions")
 	newEngine := func() *Engine {
-		return NewEngine(Options{CacheDir: cacheDir, ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools")})
+		return newTestEngine(t, Options{CacheDir: cacheDir, ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools")})
 	}
 	execCtx := ExecContext{
 		Context:      context.Background(),
@@ -836,7 +861,7 @@ console.log('installed');
 	errs := make([]error, engines*jobsPerEngine)
 	outs := make([]string, engines*jobsPerEngine)
 	for i := 0; i < engines; i++ {
-		engine := NewEngine(Options{
+		engine := newTestEngine(t, Options{
 			CacheDir:     filepath.Join(workspaceDir, ".cache", fmt.Sprintf("actions-%d", i)),
 			ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 		})
@@ -873,7 +898,7 @@ func TestEngineSharesToolchainCachesUnlessTheEnvironmentNamesOne(t *testing.T) {
 
 	workspaceDir := t.TempDir()
 	cacheDir := filepath.Join(workspaceDir, ".cache", "actions")
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     cacheDir,
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -943,7 +968,7 @@ runs:
       run: echo "$RUNNER_TEMP/pnpm" >> "$GITHUB_PATH"
 `)
 
-	engine := NewEngine(Options{
+	engine := newTestEngine(t, Options{
 		CacheDir:     filepath.Join(workspaceDir, ".cache", "actions"),
 		ToolCacheDir: filepath.Join(workspaceDir, ".cache", "tools"),
 	})
@@ -968,7 +993,7 @@ runs:
 	if !shareable {
 		t.Fatalf("exports into the tool cache are shareable: %+v", exports)
 	}
-	if exports.Env["TOOL_HOME"] != filepath.Join(toolCache, "tool", "1.2.3") || len(exports.Paths) != 1 || exports.Outputs["version"] != "1.2.3" {
+	if filepath.Clean(exports.Env["TOOL_HOME"]) != filepath.Join(toolCache, "tool", "1.2.3") || len(exports.Paths) != 1 || exports.Outputs["version"] != "1.2.3" {
 		t.Fatalf("the step's env, path and outputs: %+v", exports)
 	}
 	if _, ok := exports.Env["HOME"]; ok {
@@ -988,7 +1013,14 @@ runs:
 		t.Fatalf("verify in the importing job: %v", err)
 	}
 	want := filepath.Join(toolCache, "tool", "1.2.3") + "|1.2.3|" + filepath.Join(toolCache, "tool", "1.2.3", "bin")
-	if output != want {
+	if runtime.GOOS == "windows" {
+		// Git Bash shows PATH in its own spelling (/c/Users/…), so compare
+		// from the cache directory on.
+		home, rest, _ := strings.Cut(output, "|")
+		if filepath.Clean(home) != filepath.Join(toolCache, "tool", "1.2.3") || !strings.HasPrefix(rest, "1.2.3|/") || !strings.HasSuffix(rest, "/.cache/tools/tool/1.2.3/bin") {
+			t.Fatalf("the importing job sees the owner's exports: got %q", output)
+		}
+	} else if output != want {
 		t.Fatalf("the importing job sees the owner's exports:\n got %q\nwant %q", output, want)
 	}
 	if _, shareableAfterRun := engine.LastStepExports("other"); !shareableAfterRun {
