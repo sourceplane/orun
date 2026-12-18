@@ -4,6 +4,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 func ColorEnabledForWriter(w io.Writer) bool {
@@ -31,7 +33,7 @@ func ColorEnabledForWriter(w io.Writer) bool {
 	if err != nil {
 		return false
 	}
-	return (info.Mode() & os.ModeCharDevice) != 0
+	return (info.Mode()&os.ModeCharDevice) != 0 && hostos.EnableTerminalColors(f)
 }
 
 func Style(enabled bool, text string, codes ...string) string {

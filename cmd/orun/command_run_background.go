@@ -6,8 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/ui"
 )
 
@@ -17,7 +17,7 @@ const backgroundChildEnv = "ORUN_BACKGROUND_CHILD"
 
 // startBackgroundRun re-execs the current binary with the same args minus the
 // --background flag, redirects its stdout/stderr to a per-execution log file,
-// and detaches it into its own process group so the parent can exit cleanly.
+// and detaches it into a session of its own so the parent can exit cleanly.
 //
 // The caller is responsible for resolving the exec ID before calling this so
 // the user knows which run to track via `orun status --exec-id <id>`.
@@ -54,7 +54,7 @@ func startBackgroundRun(execID string, color bool) error {
 		"ORUN_EXEC_ID="+execID,
 		"ORUN_NO_COLOR=1",
 	)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	hostos.Detach(cmd)
 
 	if err := cmd.Start(); err != nil {
 		logFile.Close()

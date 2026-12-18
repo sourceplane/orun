@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/model"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // A source the lockfile pins is loaded at its locked digest from the cache,
@@ -13,7 +14,7 @@ import (
 // F12): the ref here points nowhere reachable.
 func TestResolveOCISource_PinnedByTheLockfileNeedsNoRegistry(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	digest := "sha256:" + "ab12" + "0000000000000000000000000000000000000000000000000000000000"
 	cacheDir := filepath.Join(home, ".orun", "cache", "compositions", digest[len("sha256:"):])
 	writeCompositionPackage(t, cacheDir, "pinned", map[string]packageJob{

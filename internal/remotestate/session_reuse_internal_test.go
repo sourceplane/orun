@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 	"time"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // A token read from the session store serves requests for sessionReuseFor
@@ -11,7 +13,7 @@ import (
 // with no store at all, a remembered token is still returned until it ages,
 // then the store is asked and its absence surfaces.
 func TestSessionTokenSource_ReusesTheTokenItRead(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	s := &SessionTokenSource{BackendURL: "https://example.invalid"}
 	s.remember("tok", time.Now().Add(time.Hour))

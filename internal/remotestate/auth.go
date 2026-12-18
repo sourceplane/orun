@@ -19,6 +19,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 const (
@@ -345,7 +346,7 @@ func (s *FileTokenSource) Token(_ context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("ORUN_TOKEN_FILE %s: %w", s.Path, err)
 	}
-	if perm := info.Mode().Perm(); perm&0o077 != 0 {
+	if perm := info.Mode().Perm(); hostos.PrivateModes && perm&0o077 != 0 {
 		return "", fmt.Errorf("ORUN_TOKEN_FILE %s is readable by group/other (mode %o); refusing to use it", s.Path, perm)
 	}
 	b, err := os.ReadFile(s.Path)

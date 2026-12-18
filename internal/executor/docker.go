@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 	"github.com/sourceplane/orun/internal/outtee"
 )
@@ -53,6 +54,9 @@ func (e *dockerExecutor) RunStep(execCtx ExecContext, job model.PlanJob, step mo
 		"-w", containerDir,
 	}
 	for _, value := range EnvironmentList(execCtx.Env) {
+		if name, _, _ := strings.Cut(value, "="); hostos.HostOnlyEnv(name) {
+			continue
+		}
 		args = append(args, "-e", value)
 	}
 	args = append(args, image, "sh", "-c", step.Run)

@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // Preview states, as the state file and preview_changed carry them.
@@ -107,5 +109,5 @@ func writeState(root string, st State) error {
 		os.Remove(tmp.Name())
 		return err
 	}
-	return os.Rename(tmp.Name(), StatePath(root))
+	return hostos.Rename(tmp.Name(), StatePath(root))
 }

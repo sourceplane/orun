@@ -18,6 +18,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/nodes"
 	"github.com/sourceplane/orun/internal/objectstore"
 	"github.com/sourceplane/orun/internal/objectstore/refstore"
@@ -176,7 +177,7 @@ func writeAtomic(path string, data []byte) error {
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("objindex: close: %w", err)
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := hostos.Rename(tmpName, path); err != nil {
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("objindex: rename: %w", err)
 	}

@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
@@ -960,16 +959,23 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 
 // OpenBrowser opens the system browser.
 func OpenBrowser(target string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
+	argv := browserCommand(runtime.GOOS, target)
+	return execCommand(argv[0], argv[1:]...).Start()
+}
+
+// browserCommand is the command that opens target on goos. Windows goes
+// through the URL handler directly: `cmd /c start` reads the & between a
+// sign-in URL's parameters as the end of the command, and the browser would
+// open without them.
+func browserCommand(goos, target string) []string {
+	switch goos {
 	case "darwin":
-		cmd = execCommand("open", target)
+		return []string{"open", target}
 	case "windows":
-		cmd = execCommand("cmd", "/c", "start", target)
+		return []string{"rundll32", "url.dll,FileProtocolHandler", target}
 	default:
-		cmd = execCommand("xdg-open", target)
+		return []string{"xdg-open", target}
 	}
-	return cmd.Start()
 }
 
 // doJSONData performs a request and decodes the unwrapped `data` payload of the

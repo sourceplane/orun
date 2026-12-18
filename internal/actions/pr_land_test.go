@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/provenance"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // orun.pr/land@v1 against REAL git.
@@ -47,7 +48,7 @@ func gitT(t *testing.T, dir string, args ...string) string {
 func isolateGit(t *testing.T) {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", home)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, "gitconfig"))

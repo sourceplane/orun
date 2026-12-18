@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/cachehome"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 var shaPattern = regexp.MustCompile(`^[a-fA-F0-9]{40}$`)
@@ -412,7 +413,7 @@ func extractTarGzStream(r io.Reader, destination string) error {
 			if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
 				return fmt.Errorf("create parent directory for symlink %s: %w", targetPath, err)
 			}
-			if err := os.Symlink(header.Linkname, targetPath); err != nil && !os.IsExist(err) {
+			if err := hostos.Symlink(header.Linkname, targetPath); err != nil && !os.IsExist(err) {
 				return fmt.Errorf("create extracted symlink %s: %w", targetPath, err)
 			}
 		}

@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // doorStub serves the GS4 wire shape so the runtime leg is testable before the
@@ -149,7 +151,7 @@ func TestTokenCacheRoundTripAndExpiry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
+	if perm := info.Mode().Perm(); hostos.PrivateModes && perm != 0o600 {
 		t.Errorf("cache mode = %o, want 600", perm)
 	}
 
@@ -282,7 +284,7 @@ func TestSessionTokenFileRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
+	if perm := info.Mode().Perm(); hostos.PrivateModes && perm != 0o600 {
 		t.Errorf("mode = %o, want 600", perm)
 	}
 

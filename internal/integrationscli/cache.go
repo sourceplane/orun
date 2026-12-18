@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/configsurface"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // CacheSoftTTL is the soft freshness window for a cached registry: an older
@@ -128,5 +129,5 @@ func writeFileAtomic(path string, data []byte) error {
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	return hostos.Rename(tmp, path)
 }

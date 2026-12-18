@@ -3,6 +3,8 @@ package remotestate
 import (
 	"os"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // Every test in this package runs with HOME in a throwaway directory, so the
@@ -14,7 +16,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	os.Setenv("HOME", home)
+	homefx.SetProcess(home)
 	os.Setenv("XDG_CONFIG_HOME", home)
 	code := m.Run()
 	_ = os.RemoveAll(home)

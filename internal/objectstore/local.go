@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // LocalStore is the filesystem ObjectStore driver: loose, zstd-compressed
@@ -121,7 +123,7 @@ func (l *LocalStore) objectPath(id ObjectID) (string, error) {
 var (
 	osCreateTemp = os.CreateTemp
 	fsyncFile    = (*os.File).Sync
-	osRename     = os.Rename
+	osRename     = hostos.Rename
 )
 
 // write stores framed bytes under id, compressing and writing atomically. It is

@@ -4,24 +4,32 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 	"github.com/sourceplane/orun/internal/outtee"
 	"github.com/sourceplane/orun/internal/procgroup"
 )
 
-type localExecutor struct{}
+// localExecutor runs a step in the machine's POSIX shell: sh, which on
+// Windows is Git Bash's.
+type localExecutor struct {
+	shell string // set by Prepare; "sh" until then
+}
 
 func (e *localExecutor) Name() string {
 	return "local"
 }
 
 func (e *localExecutor) Prepare(ctx ExecContext) error {
-	if _, err := exec.LookPath("sh"); err != nil {
+	sh, err := hostos.POSIXShell("sh", os.Getenv("PATH"))
+	if err != nil {
 		return fmt.Errorf("shell not available: %w", err)
 	}
+	e.shell = sh
 	return nil
 }
 
@@ -35,7 +43,11 @@ func (e *localExecutor) RunStep(execCtx ExecContext, job model.PlanJob, step mod
 		commandCtx = context.Background()
 	}
 
-	cmd := exec.CommandContext(commandCtx, "sh", "-c", step.Run)
+	shell := e.shell
+	if shell == "" {
+		shell = "sh"
+	}
+	cmd := exec.CommandContext(commandCtx, shell, "-c", step.Run)
 	procgroup.Configure(cmd)
 	cmd.Dir = execCtx.WorkDir
 	cmd.Env = EnvironmentList(execCtx.Env)

@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/sourceplane/orun/internal/approval"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 var (
@@ -47,7 +48,7 @@ var approveCmd = &cobra.Command{
 		}
 		by := approveBy
 		if by == "" {
-			by = os.Getenv("USER")
+			by = hostos.Username()
 		}
 		if err := approval.Decide(workspace, args[0], args[1], !approveReject, by); err != nil {
 			return err

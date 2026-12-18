@@ -16,6 +16,7 @@ import (
 	"github.com/oklog/ulid/v2"
 	"github.com/sourceplane/orun/internal/clock"
 	"github.com/sourceplane/orun/internal/execseal"
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/nodes"
 	"github.com/sourceplane/orun/internal/nodewriter"
 	"github.com/sourceplane/orun/internal/objectstore"
@@ -721,7 +722,7 @@ func writeFileAtomic(path string, data []byte) error {
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := hostos.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}

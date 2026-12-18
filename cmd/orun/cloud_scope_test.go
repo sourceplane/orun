@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // A stored session the platform can no longer turn into a token — access
@@ -16,7 +17,7 @@ import (
 // is where "run `orun auth login`" belongs, and this holds it there.
 func TestCloudClientRefusesADeadSessionAtTheDoor(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file") // hermetic on a Mac, too
 	t.Setenv("ORUN_TOKEN", "")
 	t.Setenv("ORUN_TOKEN_FILE", "")

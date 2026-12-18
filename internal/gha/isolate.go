@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // materializeAction returns an isolated, per-job copy of the resolved action's
@@ -89,7 +91,7 @@ func materializeTree(src, dst string) error {
 		target := filepath.Join(tmp, rel)
 		mode := info.Mode()
 		switch {
-		case mode&os.ModeSymlink != 0:
+		case hostos.IsLink(path, mode):
 			linkTarget, err := os.Readlink(path)
 			if err != nil {
 				return err
@@ -97,7 +99,7 @@ func materializeTree(src, dst string) error {
 			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 				return err
 			}
-			return os.Symlink(linkTarget, target)
+			return hostos.Symlink(linkTarget, target)
 		case mode.IsDir():
 			return os.MkdirAll(target, mode.Perm()|0700)
 		case mode.IsRegular():

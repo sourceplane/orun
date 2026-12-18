@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/clock"
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/objectstore"
 )
 
@@ -69,7 +70,7 @@ func (r *LocalRefStore) Read(_ context.Context, name string) (Ref, error) {
 }
 
 func (r *LocalRefStore) read(name string) (Ref, error) {
-	data, err := os.ReadFile(r.refPath(name))
+	data, err := hostos.ReadFile(r.refPath(name))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return Ref{}, ErrNotFound
@@ -147,7 +148,7 @@ func (r *LocalRefStore) writeAtomic(name string, ref Ref) error {
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("refstore: close: %w", err)
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := hostos.Rename(tmpName, path); err != nil {
 		return fmt.Errorf("refstore: rename: %w", err)
 	}
 	cleanup = false
@@ -167,7 +168,8 @@ func (r *LocalRefStore) withLock(name string, fn func() error) error {
 			_ = f.Close()
 			break
 		}
-		if !os.IsExist(err) {
+		// Windows reports a lock file that is just being removed as denied.
+		if !os.IsExist(err) && !hostos.IsContended(err) {
 			return fmt.Errorf("refstore: acquire lock %s: %w", name, err)
 		}
 		if attempt >= maxAttempts {

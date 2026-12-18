@@ -10,6 +10,7 @@ import (
 	"github.com/sourceplane/orun/internal/cliauth"
 	"github.com/sourceplane/orun/internal/mcpserve"
 	"github.com/sourceplane/orun/internal/remotestate"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // serveRPC drives a composed server over one in-memory stdio exchange and
@@ -288,7 +289,7 @@ func TestBuildMcpMountReportDegraded(t *testing.T) {
 	t.Setenv(backendURLEnvVar, "")
 	t.Setenv(workspaceEnvVar, "")
 	t.Setenv(orgEnvVar, "")
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 
 	// Bogus backend, no credentials: absent auth, the cloud plane skipped.
 	// The pen is not asserted either way here — it answers to the checkout,
@@ -330,7 +331,7 @@ func TestBuildMcpMountReportStaticToken(t *testing.T) {
 	t.Setenv(backendURLEnvVar, "")
 	t.Setenv(workspaceEnvVar, "")
 	t.Setenv(orgEnvVar, "")
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 
 	client, rep := buildMcpMountReport(context.Background(), "http://127.0.0.1:1", "")
 	if client == nil {
@@ -357,7 +358,7 @@ func TestPenMountsOnTheCheckout(t *testing.T) {
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("ORUN_TOKEN", "")
 	t.Setenv(backendURLEnvVar, "")
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 
 	_, rep := buildMcpMountReport(context.Background(), "", "")
 	if !rep.penMounted || !strings.Contains(rep.penReason, "repository checkout") {

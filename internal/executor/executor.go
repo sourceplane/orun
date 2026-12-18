@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 )
 
@@ -93,7 +94,7 @@ func EnvironmentFromList(values []string) map[string]string {
 		if !found {
 			continue
 		}
-		env[key] = raw
+		env[hostos.NormalizeEnvName(key)] = raw
 	}
 	return env
 }
