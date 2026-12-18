@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -146,6 +147,12 @@ func repo(t *testing.T) string {
 }
 
 func TestProjectDirMatchesClaudeCode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		if got := ProjectDir(`C:\Users\dana\my.app`); got != "C--Users-dana-my-app" {
+			t.Errorf("ProjectDir = %q", got)
+		}
+		return
+	}
 	if got := ProjectDir("/home/orun/work/photo-portfolio-db71df"); got != "-home-orun-work-photo-portfolio-db71df" {
 		t.Errorf("ProjectDir = %q", got)
 	}
@@ -367,7 +374,7 @@ func TestResumeLeavesASnapshotForAnotherCommitAlone(t *testing.T) {
 	if err != nil || got.SnapshotSkipped == "" || got.SnapshotFiles != 0 || got.HarnessSession != "" {
 		t.Fatalf("Resume = %+v, %v", got, err)
 	}
-	if body, _ := os.ReadFile(filepath.Join(work, "a.txt")); string(body) != "a\n" {
+	if body, _ := os.ReadFile(filepath.Join(work, "a.txt")); strings.TrimSpace(string(body)) != "a" { // CRLF where git checks out so
 		t.Errorf("a.txt = %q — a stale snapshot was applied", body)
 	}
 }

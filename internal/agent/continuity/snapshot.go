@@ -192,11 +192,13 @@ func applySnapshot(dir string, data []byte) (int, error) {
 		return 0, err
 	}
 	inside := func(p string) (string, bool) {
-		if p == "" || filepath.IsAbs(p) || strings.Contains(p, "\\") {
+		// IsLocal also refuses what only Windows reads as elsewhere: /abs, C:x
+		// and device names.
+		if !filepath.IsLocal(p) || strings.Contains(p, "\\") {
 			return "", false
 		}
 		clean := filepath.Clean(p)
-		if clean == "." || strings.HasPrefix(clean, "..") || skipped(clean) {
+		if clean == "." || strings.HasPrefix(clean, "..") || skipped(filepath.ToSlash(clean)) {
 			return "", false
 		}
 		full := filepath.Join(root, clean)

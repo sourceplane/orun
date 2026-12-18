@@ -132,11 +132,14 @@ func resolveSpecFile(path string) (*specFile, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("orun spec push: %s is not inside a git repository", path)
 	}
-	rel, err := filepath.Rel(repoRoot, abs)
+	// git's own answer for where dir sits in the repository. Comparing abs with
+	// repoRoot goes wrong when the two spell one place differently: a symlink
+	// on the way (macOS /var), a short name (Windows RUNNER~1).
+	prefix, err := gitOutIn(dir, "rev-parse", "--show-prefix")
 	if err != nil {
 		return nil, "", err
 	}
-	rel = filepath.ToSlash(rel)
+	rel := prefix + filepath.Base(abs)
 
 	sha, err := gitOutIn(repoRoot, "rev-parse", "HEAD")
 	if err != nil {
