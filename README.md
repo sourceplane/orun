@@ -139,9 +139,11 @@ intent that drives execution.
 
 ## Installation
 
-Releases are built for `linux` and `darwin` on `amd64` and `arm64`, with a
-`checksums.txt` beside every archive. The install script is the recommended
-path:
+Releases are built for `linux`, `darwin` and `windows` on `amd64` and `arm64`,
+with a `checksums.txt` beside every archive. The install script is the
+recommended path.
+
+**macOS and Linux**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sourceplane/orun/main/install.sh | sh
@@ -149,6 +151,24 @@ curl -fsSL https://raw.githubusercontent.com/sourceplane/orun/main/install.sh | 
 
 It installs the latest release to `~/.local/bin`. `ORUN_VERSION=v2.73.4`
 pins a version and `ORUN_INSTALL_DIR` changes the destination.
+
+**Windows** (Windows PowerShell 5.1 or PowerShell 7, no administrator rights,
+no WSL)
+
+```powershell
+irm https://raw.githubusercontent.com/sourceplane/orun/main/install.ps1 | iex
+```
+
+It verifies the download against `checksums.txt`, installs to
+`%LOCALAPPDATA%\Programs\orun` and adds that folder to your user `PATH`. Set
+`$env:ORUN_VERSION` or `$env:ORUN_INSTALL_DIR` first to pin a version or change
+the destination. Windows builds start with the first release after v2.96.0.
+
+Most commands need only `git`. The ones that run shell steps (`orun run`,
+workflow `run:` steps, baseline hooks and `orun preview` when they call `sh`,
+`bash` or a script) use the Git Bash that comes with
+[Git for Windows](https://git-scm.com/download/win), and say so if it is
+missing.
 
 Other ways to install:
 

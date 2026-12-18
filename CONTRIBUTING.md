@@ -78,6 +78,11 @@ to the compiler, the runner, or the catalog can be exercised end to end with:
 ./orun run --plan .orun/plans/latest.json --dry-run
 ```
 
+On Windows, run the same `go build`, `go test` and `go vet` commands directly;
+the Makefile needs a POSIX shell. `pwsh scripts/smoke-cli.ps1 -Orun ./orun`
+runs a built binary through the commands a developer needs first, on any
+system. Code that behaves differently on Windows belongs in `internal/hostos`.
+
 ## Making a change
 
 Keep these project invariants in mind. Reviewers will ask about them.
@@ -187,7 +192,7 @@ Releases are cut by maintainers from `main`.
    hand with the version as input; the workflow creates the tag if it does
    not exist.
 3. The workflow runs the tests, builds the binaries with GoReleaser for
-   `linux` and `darwin` on `amd64` and `arm64`, publishes them as a GitHub
+   `linux`, `darwin` and `windows` on `amd64` and `arm64`, publishes them as a GitHub
    release with a `checksums.txt`, and pushes the kiox provider image to
    `ghcr.io/sourceplane/orun:vX.Y.Z`.
 4. Release notes for the version are added in sourceplane/orun-website,

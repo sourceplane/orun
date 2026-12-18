@@ -51,8 +51,6 @@ whenever a milestone lands.
 - **Scorecards.** Versioned scorecard definitions evaluated over the catalog
   entity envelope and live execution data, producing derived maturity levels.
   Spec: `specs/orun-scorecards/` (draft, not yet scheduled).
-- **Windows builds.** Release artifacts for `windows/amd64` alongside the
-  existing Linux and macOS builds.
 
 ## Later and under consideration
 
