@@ -1,0 +1,130 @@
+name: windows
+
+# The only place orun runs on Windows before a release does: the cross-build
+# proves it compiles for both architectures and that the release archives are
+# right, the tests and the smoke run prove it works on a real machine.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cross-build:
+    name: Cross-build and release snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build and vet for Windows
+        run: |
+          for arch in amd64 arm64; do
+            echo "windows/$arch"
+            GOOS=windows GOARCH=$arch go build -o /dev/null ./cmd/orun
+            GOOS=windows GOARCH=$arch go vet ./...
+          done
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: latest
+          args: release --snapshot --clean --skip=publish
+
+      - name: Check the release asset names
+        run: |
+          cd dist
+          version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' metadata.json)"
+          for asset in darwin_amd64.tar.gz darwin_arm64.tar.gz linux_amd64.tar.gz linux_arm64.tar.gz windows_amd64.zip windows_arm64.zip; do
+            test -f "orun_${version}_${asset}"
+            grep -q "  orun_${version}_${asset}\$" checksums.txt
+          done
+          for zip in orun_*_windows_*.zip; do unzip -l "$zip" | grep -q ' orun\.exe$'; done
+          # What provider.yaml packages into the kiox image.
+          for platform in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do test -x "bin/$platform/orun"; done
+          echo "$version" > version.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-snapshot
+          path: |
+            dist/*_windows_*.zip
+            dist/checksums.txt
+            dist/version.txt
+          retention-days: 7
+
+  test:
+    name: Unit tests on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run Go tests
+        shell: bash
+        run: go test ./...
+
+  install:
+    name: Install and run on Windows (${{ matrix.shell }})
+    needs: cross-build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows PowerShell 5.1 ships with Windows; pwsh is PowerShell 7.
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-snapshot
+          path: snapshot
+
+      - name: Install with install.ps1, twice, and reject a bad checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory snapshot/bad | Out-Null
+          Copy-Item snapshot/*.zip snapshot/bad/
+          (Get-Content snapshot/checksums.txt) -replace '^.{8}', '00000000' | Set-Content snapshot/bad/checksums.txt
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'snapshot' -PassThru
+          try {
+            $env:ORUN_VERSION = 'v' + (Get-Content snapshot/version.txt).Trim()
+            foreach ($i in 1..30) { if (Test-NetConnection 127.0.0.1 -Port 8765 -InformationLevel Quiet) { break }; Start-Sleep 1 }
+
+            $env:ORUN_DOWNLOAD_URL = 'http://127.0.0.1:8765/bad'
+            ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -Raw install.ps1 | Invoke-Expression"
+            if ($LASTEXITCODE -eq 0 -or (Test-Path "$env:LOCALAPPDATA\Programs\orun\orun.exe")) { throw 'a bad checksum was installed' }
+
+            $env:ORUN_DOWNLOAD_URL = 'http://127.0.0.1:8765'
+            foreach ($i in 1..2) {
+              ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -Raw install.ps1 | Invoke-Expression"
+              if ($LASTEXITCODE -ne 0) { throw 'install.ps1 failed' }
+            }
+          } finally { Stop-Process $server }
+          $dir = "$env:LOCALAPPDATA\Programs\orun"
+          $onPath = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq $dir })
+          if ($onPath.Count -ne 1) { throw "the user PATH holds $dir $($onPath.Count) times, want once" }
+
+      - name: Run the installed orun
+        shell: pwsh
+        run: |
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-cli.ps1 -Orun "$env:LOCALAPPDATA\Programs\orun\orun.exe"
+          exit $LASTEXITCODE
