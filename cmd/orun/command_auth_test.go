@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // captureStdoutErr runs fn with os.Stdout redirected to a pipe and returns both
@@ -61,7 +62,7 @@ func writeCmdSession(t *testing.T, home string, creds cliauth.Credentials) {
 
 func TestRunAuthStatus_ShowsUserOrgsExpiryBackend(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	// Run from the temp dir so git remote resolution does not pick up the orun repo.
 	t.Chdir(home)
 	t.Setenv(backendURLEnvVar, "")
@@ -101,7 +102,7 @@ func TestRunAuthStatus_ShowsUserOrgsExpiryBackend(t *testing.T) {
 
 func TestRunAuthStatus_NotLoggedIn(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Chdir(home)
 	authBackendURL = ""
 
@@ -143,7 +144,7 @@ func TestRunAuthToken_RefreshesExpiredAndPrints(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Chdir(home)
 	os.Unsetenv("GITHUB_ACTIONS")
 	os.Unsetenv("ACTIONS_ID_TOKEN_REQUEST_URL")
@@ -182,7 +183,7 @@ func TestRunAuthToken_RevokedSingleError(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Chdir(home)
 	os.Unsetenv("GITHUB_ACTIONS")
 	os.Unsetenv("ACTIONS_ID_TOKEN_REQUEST_URL")

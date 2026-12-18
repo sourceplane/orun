@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -353,6 +354,9 @@ func TestLookupReadsTheValueTheChildWillSee(t *testing.T) {
 // End to end through Launch: the child is told to place into the value it
 // will also see in its environment.
 func TestBootstrapPlacesIntoTheOutItsEnvironmentEndsWith(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in orun is a shell script, which Windows cannot start as a program")
+	}
 	stub := filepath.Join(t.TempDir(), "orun")
 	if err := os.WriteFile(stub, []byte("#!/bin/sh\necho \"args: $*\"\necho \"env: $ORUN_BASELINE_OUT\"\n"), 0o755); err != nil {
 		t.Fatal(err)
@@ -502,6 +506,9 @@ func TestBootstrapRefusesAStopAndAPhaseBeforeLaunching(t *testing.T) {
 // a child that exits 0 after its run-level `done` is `completed` — the state
 // the platform's lease and the build page read — exactly as a full build is.
 func TestAStoppedBuildEndsCompleted(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in orun is a shell script, which Windows cannot start as a program")
+	}
 	stub := filepath.Join(t.TempDir(), "orun")
 	script := `#!/bin/sh
 echo "args: $*"

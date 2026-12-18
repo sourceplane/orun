@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // TestPlanPushCatalogFlagRegistered guards the wiring of the explicit opt-in.
@@ -25,7 +27,7 @@ func TestPlanPushCatalogFlagRegistered(t *testing.T) {
 // no-op. (This test used to want a "backend URL" hint here; that described
 // the chain before it had a last rung.)
 func TestPushCatalogAfterPlan_NothingConfiguredDialsTheCloud(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_BACKEND_URL", "")
 	t.Chdir(t.TempDir()) // no local catalog here
 

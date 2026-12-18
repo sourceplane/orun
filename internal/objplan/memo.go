@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/objectstore"
 )
 
@@ -105,7 +106,7 @@ func (m *ResolveMemo) Put(sourceID objectstore.ObjectID, resolverVersion int, ca
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("memo: close: %w", err)
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := hostos.Rename(tmpName, path); err != nil {
 		_ = os.Remove(tmpName)
 		return fmt.Errorf("memo: rename: %w", err)
 	}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 func write(t *testing.T, path, content string) {
@@ -21,7 +22,7 @@ func write(t *testing.T, path, content string) {
 
 func TestInventory_ListsEveryCacheWithSizeAndAge(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Setenv("ORUN_TOOL_CACHE", "")
 	t.Setenv("RUNNER_TOOL_CACHE", "")
 	root := filepath.Join(home, ".orun")
@@ -103,7 +104,7 @@ func keys(m map[string]Entry) []string {
 
 func TestInventory_ALiveLockMarksTheEntryInUseAndRemoveLeavesIt(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Setenv("ORUN_TOOL_CACHE", "")
 	t.Setenv("RUNNER_TOOL_CACHE", "")
 	root := filepath.Join(home, ".orun")

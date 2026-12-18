@@ -4,13 +4,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // SK4: the client table is the one place these paths live; a test pins
 // each of them so a move is a deliberate, reviewed change.
 
 func TestClientSkillsDir(t *testing.T) {
-	t.Setenv("HOME", "/home/dana")
+	homefx.Set(t, "/home/dana")
 	cases := []struct {
 		client  string
 		project bool

@@ -16,6 +16,7 @@ import (
 
 	"github.com/sourceplane/orun/internal/cliauth"
 	"github.com/sourceplane/orun/internal/remotestate"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // writeSession writes a credentials.json under $HOME/.orun for the file-backed
@@ -41,7 +42,7 @@ func writeSession(t *testing.T, home string, creds cliauth.Credentials) {
 
 func TestSessionTokenSource_UsesValidAccessToken(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeSession(t, home, cliauth.Credentials{
 		AccessToken:       "still-valid",
 		AccessTokenExpiry: time.Now().Add(10 * time.Minute).Format(time.RFC3339),
@@ -91,7 +92,7 @@ func TestSessionTokenSource_RefreshesExpiredAndRotates(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeSession(t, home, cliauth.Credentials{
 		AccessToken:       "expired",
 		AccessTokenExpiry: time.Now().Add(-time.Minute).Format(time.RFC3339),
@@ -138,7 +139,7 @@ func TestSessionTokenSource_RefreshesWithinSkewWindow(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	// Access token expires in 20s — still valid, but inside the 60s skew window.
 	writeSession(t, home, cliauth.Credentials{
 		AccessToken:       "about-to-expire",
@@ -198,7 +199,7 @@ func TestSessionTokenSource_ConcurrentRefreshRedeemsOnce(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeSession(t, home, cliauth.Credentials{
 		AccessToken:       "expired",
 		AccessTokenExpiry: time.Now().Add(-time.Minute).Format(time.RFC3339),
@@ -255,7 +256,7 @@ func TestSessionTokenSource_FamilyRevokedSingleError(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeSession(t, home, cliauth.Credentials{
 		AccessToken:       "expired",
 		AccessTokenExpiry: time.Now().Add(-time.Minute).Format(time.RFC3339),

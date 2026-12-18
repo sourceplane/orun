@@ -273,7 +273,7 @@ steps:
 	ec := executor.ExecContext{Context: context.Background(), WorkspaceDir: dir}
 	step := model.PlanStep{
 		Name: "s", Workflow: "wf.yaml", WorkflowDigest: digest, Resume: true,
-		With: map[string]interface{}{"count": count, "release": release},
+		With: map[string]interface{}{"count": filepath.ToSlash(count), "release": filepath.ToSlash(release)},
 	}
 
 	// First attempt: second step fails.
@@ -330,7 +330,8 @@ func TestResolveWorkflowPath(t *testing.T) {
 	if got := r.resolveWorkflowPath(ec, "wf/notify.yaml"); got != filepath.Join("/ws", "wf/notify.yaml") {
 		t.Fatalf("relative path should resolve against workspace: %q", got)
 	}
-	if got := r.resolveWorkflowPath(ec, "/abs/wf.yaml"); got != "/abs/wf.yaml" {
+	abs := filepath.Join(t.TempDir(), "wf.yaml")
+	if got := r.resolveWorkflowPath(ec, abs); got != abs {
 		t.Fatalf("absolute path should pass through: %q", got)
 	}
 }

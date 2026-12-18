@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 func TestParseGitHubRepoFullNameVariants(t *testing.T) {
@@ -64,7 +65,7 @@ func TestTranslateLinkAPIError_PreservesRequestID(t *testing.T) {
 
 func TestPersistWorkspaceLink_CachesNormalizedRemote(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	repo := &repoContext{
 		GitRemote:    "git@github.com:acme/platform.git",
@@ -100,7 +101,7 @@ func TestPersistWorkspaceLink_CachesNormalizedRemote(t *testing.T) {
 
 func TestPersistLocalLink_UsesLocalScope(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	repo := &repoContext{GitRemote: "git@github.com:acme/platform.git", RepoFullName: "acme/platform"}
 	if err := persistLocalLink("https://orun-api.example.workers.dev", repo); err != nil {
@@ -117,7 +118,7 @@ func TestPersistLocalLink_UsesLocalScope(t *testing.T) {
 
 func TestIsOSSBackend(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	const ossURL = "https://orun-api.example.workers.dev"
 	if err := cliauth.SaveBootstrapMetadata(cliauth.BackendBootstrap{
@@ -147,7 +148,7 @@ func TestErrRepoNotLinked(t *testing.T) {
 
 func TestInvalidateCanonicalCachedNamespace(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	// Store a link with a canonical repo namespace ID (pre-0012.2.1 format).
 	if err := cliauth.UpsertRepoLink(cliauth.RepoLink{
@@ -179,7 +180,7 @@ func TestInvalidateCanonicalCachedNamespace(t *testing.T) {
 
 func TestRemoveRepoLink(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	if err := cliauth.UpsertRepoLink(cliauth.RepoLink{
 		BackendURL:   "https://api.orun.cloud",

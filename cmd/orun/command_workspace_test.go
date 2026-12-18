@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 	"github.com/spf13/cobra"
 )
 
@@ -48,7 +49,7 @@ func testOrgs() []cliauth.OrgRef {
 // The selection is the LAST rung: it fills in for a bare command but never
 // retargets a repo that links or declares its own workspace.
 func TestSelectedWorkspaceIsTheLastResort(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv(workspaceEnvVar, "")
 	t.Setenv(orgEnvVar, "")
 	if err := cliauth.SelectWorkspace(cliauth.WorkspaceSelection{ID: "ws_OGPIC", Slug: "ogpic"}); err != nil {
@@ -76,7 +77,7 @@ func TestSelectedWorkspaceIsTheLastResort(t *testing.T) {
 }
 
 func TestSelectWorkspaceRoundTripAndClear(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	// A selection must not clobber the rest of the config file.
 	if err := cliauth.SaveConfig(&cliauth.Config{Cloud: cliauth.CloudConfig{URL: "https://api.example.com"}}); err != nil {
 		t.Fatalf("SaveConfig: %v", err)
@@ -106,7 +107,7 @@ func TestSelectWorkspaceRoundTripAndClear(t *testing.T) {
 // the ws_… id (the primary identifier users see).
 func TestWorkspaceUseAcceptsEverySpellingAndPersistsWorkspaceID(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeTestSession(t, home, testOrgs())
 
 	for _, spelling := range []string{"ogpic", "OGPIC", "ws_OGPIC", "org_1"} {
@@ -128,7 +129,7 @@ func TestWorkspaceUseAcceptsEverySpellingAndPersistsWorkspaceID(t *testing.T) {
 
 func TestWorkspaceUseUnknownSuggestsAndLists(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeTestSession(t, home, testOrgs())
 
 	err := runWorkspaceUse("ogpi")
@@ -152,7 +153,7 @@ func TestWorkspaceUseUnknownSuggestsAndLists(t *testing.T) {
 // NOT tell a logged-in user with workspaces that their repo isn't linked.
 func TestErrWorkspaceRequiredAsksForAWorkspace(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	writeTestSession(t, home, testOrgs())
 
 	msg := errWorkspaceRequired().Error()

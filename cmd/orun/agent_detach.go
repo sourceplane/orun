@@ -1,5 +1,3 @@
-//go:build unix
-
 package main
 
 import (
@@ -7,8 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"syscall"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/spf13/cobra"
 )
 
@@ -38,7 +36,7 @@ func detachBody(cmd *cobra.Command, sessionID string) error {
 	child := exec.Command(os.Args[0], args...)
 	child.Stdout = logFile
 	child.Stderr = logFile
-	child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	hostos.Detach(child)
 	if err := child.Start(); err != nil {
 		return fmt.Errorf("detach: %w", err)
 	}

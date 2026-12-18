@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 const (
@@ -557,14 +559,14 @@ func (s *fileCredentialStore) Load() (*Credentials, error) {
 	// enforced on write, so looser permissions mean the file was tampered with
 	// or copied insecurely. Surface a fix-it message rather than silently
 	// trusting it. (No-op on Windows, where Unix perm bits are not meaningful.)
-	if runtime.GOOS != "windows" {
+	if hostos.PrivateModes {
 		if perm := info.Mode().Perm(); perm&0o077 != 0 {
 			return nil, fmt.Errorf(
 				"%s is world/group-readable (mode %#o); refusing to read it. Fix with: chmod 600 %s",
 				path, perm, path)
 		}
 	}
-	data, err := os.ReadFile(path)
+	data, err := hostos.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, os.ErrNotExist
@@ -612,7 +614,7 @@ func (s *fileCredentialStore) Save(creds *Credentials) error {
 		_ = os.Remove(tmpPath)
 		return fmt.Errorf("write %s: %w", path, err)
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
+	if err := hostos.Rename(tmpPath, path); err != nil {
 		_ = os.Remove(tmpPath)
 		return fmt.Errorf("write %s: %w", path, err)
 	}

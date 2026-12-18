@@ -5,6 +5,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // TestRefreshLock_SerializesAcquire proves the advisory lock is mutually
@@ -15,7 +17,7 @@ func TestRefreshLock_SerializesAcquire(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("flock semantics differ on Windows; covered by LockFileEx in CI for that GOOS")
 	}
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 
 	first, err := AcquireRefreshLock(context.Background())
 	if err != nil {

@@ -19,6 +19,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v5"
 	"github.com/sourceplane/orun/internal/cachehome"
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 	"gopkg.in/yaml.v3"
 	"oras.land/oras-go/v2/registry/remote"
@@ -1237,7 +1238,7 @@ func fillCacheEntry(root, cacheDir string, fill func(tempDir string) error) (str
 	if err := os.RemoveAll(cacheDir); err != nil {
 		return "", err
 	}
-	if err := os.Rename(tempDir, cacheDir); err != nil {
+	if err := hostos.Rename(tempDir, cacheDir); err != nil {
 		return "", err
 	}
 	cachehome.Touch(cacheDir)

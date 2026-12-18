@@ -21,6 +21,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // tokenSkew is how long before real expiry a cached token is treated as spent.
@@ -204,7 +206,7 @@ func WriteCachedToken(path string, t RepoToken) error {
 	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	return hostos.Rename(tmp, path)
 }
 
 // ClearCachedToken drops the cache — the one side effect `git credential
@@ -248,7 +250,7 @@ func WriteSessionToken(path, token string) error {
 	if err := os.WriteFile(tmp, []byte(token+"\n"), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	return hostos.Rename(tmp, path)
 }
 
 // RepoTokenFromEnv is a GitHub token for the repository this sandbox session

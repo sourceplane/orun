@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cloudflare"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // cfEnvelopeResp writes a standard Cloudflare success envelope.
@@ -341,7 +342,7 @@ func TestBackendDestroyRefusesWithoutYes(t *testing.T) {
 
 func TestBackendDestroyDryRun(t *testing.T) {
 	tmpDir := t.TempDir()
-	t.Setenv("HOME", tmpDir)
+	homefx.Set(t, tmpDir)
 
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -382,7 +383,7 @@ func TestBackendDestroyDryRun(t *testing.T) {
 
 func TestBackendDestroyDryRunJSON(t *testing.T) {
 	tmpDir := t.TempDir()
-	t.Setenv("HOME", tmpDir)
+	homefx.Set(t, tmpDir)
 
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()

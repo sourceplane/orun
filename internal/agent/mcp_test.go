@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/nodes"
 )
 
@@ -69,7 +70,7 @@ func TestWriteMCPConfigFiltersThroughPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if hostos.PrivateModes && info.Mode().Perm() != 0o600 {
 		t.Fatalf("config mode = %v, want 0600", info.Mode().Perm())
 	}
 }

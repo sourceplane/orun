@@ -9,13 +9,14 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // TestMaterializePersonalOrg verifies the UO2 zero-org path: with no orgs, the
 // CLI creates a personal org named/slugged after the session handle and returns
 // it for linking.
 func TestMaterializePersonalOrg(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	if err := cliauth.SaveSession(&cliauth.Credentials{GitHubLogin: "rahul"}); err != nil {
 		t.Fatalf("SaveSession() error = %v", err)
 	}
@@ -55,7 +56,7 @@ func TestMaterializePersonalOrg(t *testing.T) {
 // TestMaterializePersonalOrgRetriesOnConflict verifies a slug collision (409)
 // is retried once with a suffixed slug.
 func TestMaterializePersonalOrgRetriesOnConflict(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	if err := cliauth.SaveSession(&cliauth.Credentials{GitHubLogin: "rahul"}); err != nil {
 		t.Fatalf("SaveSession() error = %v", err)
 	}
@@ -100,7 +101,7 @@ func TestMaterializePersonalOrgRetriesOnConflict(t *testing.T) {
 }
 
 func TestPersonalOrgIdentity(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	cases := []struct {
 		name     string
 		creds    cliauth.Credentials

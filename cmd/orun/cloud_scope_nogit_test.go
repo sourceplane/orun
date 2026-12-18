@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // `orun baseline new --local --workspace ws_… --out <dir>` names its workspace
@@ -15,7 +17,7 @@ import (
 // error when something else already answered.
 func TestCloudClientWorksOutsideAGitRepo(t *testing.T) {
 	t.Chdir(t.TempDir()) // no .git anywhere above
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_TOKEN", "sk_test_not_a_real_key")
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv(backendURLEnvVar, "")
@@ -37,7 +39,7 @@ func TestCloudClientWorksOutsideAGitRepo(t *testing.T) {
 // "link the repo" reads as advice that was already tried.
 func TestCloudClientSaysWhyTheLinkWasNotConsulted(t *testing.T) {
 	t.Chdir(t.TempDir())
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_TOKEN", "sk_test_not_a_real_key")
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv(backendURLEnvVar, "")

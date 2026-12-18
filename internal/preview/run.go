@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // DefaultTimeout bounds how long Start waits for each component's port.
@@ -198,7 +199,11 @@ func launch(root string, c Component, environ []string) (int, <-chan error, erro
 	}
 	defer logf.Close()
 	fmt.Fprintf(logf, "orun preview: %s — %s (in %s, port %d)\n", c.Name, strings.Join(c.Run, " "), c.Dir, c.Port)
-	cmd := exec.Command(c.Run[0], c.Run[1:]...)
+	argv, err := hostos.ResolveArgv(c.Run, c.Dir)
+	if err != nil {
+		return 0, nil, err
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = c.Dir
 	cmd.Env = ChildEnv(environ, c.Env, c.Port)
 	cmd.Stdin = nil

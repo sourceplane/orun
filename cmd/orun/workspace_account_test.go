@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 const needsAccountMsg = "You own more than one account. Name the account this workspace belongs to (accountId)."
@@ -51,7 +53,7 @@ func newWorkspaceCreateServer(t *testing.T, accounts []map[string]interface{}) *
 	t.Cleanup(s.Close)
 	// Headless auth against the fake: ORUN_TOKEN is the bearer, the env var
 	// the backend URL, and a scratch HOME keeps the real config out of it.
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv("ORUN_TOKEN", "tok")
 	t.Setenv("ORUN_TOKEN_FILE", "")
@@ -207,7 +209,7 @@ func TestWorkspaceCreate_NeedsAccountHintFromErrorDetails(t *testing.T) {
 		http.NotFound(w, r)
 	}))
 	defer srv.Close()
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv("ORUN_TOKEN", "tok")
 	t.Setenv("ORUN_TOKEN_FILE", "")
@@ -235,7 +237,7 @@ func TestWorkspaceCreate_OtherErrorsAreNotTurnedIntoTheHint(t *testing.T) {
 		http.NotFound(w, r)
 	}))
 	defer srv.Close()
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv("ORUN_TOKEN", "tok")
 	t.Setenv("ORUN_TOKEN_FILE", "")

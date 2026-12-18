@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // linkData wraps v in the platform { data, meta } success envelope.
@@ -217,7 +218,7 @@ func TestConsoleProjectURL(t *testing.T) {
 
 func TestCloudSessionToken_NotLoggedIn(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 	t.Setenv("ORUN_TOKEN", "")
 
 	_, err := cloudSessionToken(context.Background(), "https://api.orun.cloud")

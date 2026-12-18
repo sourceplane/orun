@@ -21,10 +21,10 @@ func TestToolCacheFromPrefersTheOverrideThenTheHostsThenTheDefault(t *testing.T)
 		}
 	}
 
-	if got := ToolCacheFrom(env(map[string]string{"ORUN_TOOL_CACHE": "/opt/orun-tools", "RUNNER_TOOL_CACHE": "/opt/hostedtoolcache"}), exists("/opt/hostedtoolcache")); got != "/opt/orun-tools" {
+	if got := ToolCacheFrom(env(map[string]string{"ORUN_TOOL_CACHE": "/opt/orun-tools", "RUNNER_TOOL_CACHE": "/opt/hostedtoolcache"}), exists("/opt/hostedtoolcache")); filepath.ToSlash(got) != "/opt/orun-tools" {
 		t.Fatalf("ORUN_TOOL_CACHE wins: %s", got)
 	}
-	if got := ToolCacheFrom(env(map[string]string{"RUNNER_TOOL_CACHE": "/opt/hostedtoolcache"}), exists("/opt/hostedtoolcache")); got != "/opt/hostedtoolcache" {
+	if got := ToolCacheFrom(env(map[string]string{"RUNNER_TOOL_CACHE": "/opt/hostedtoolcache"}), exists("/opt/hostedtoolcache")); filepath.ToSlash(got) != "/opt/hostedtoolcache" {
 		t.Fatalf("an existing host tool cache is inherited: %s", got)
 	}
 	want := filepath.Join(Root(), "tool-cache")

@@ -5,13 +5,14 @@ import (
 
 	"github.com/sourceplane/orun/internal/cliauth"
 	"github.com/sourceplane/orun/internal/model"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // TestResolveBackendURLPrecedence covers the full design §8 chain:
 // flag > env > repo intent > user config, where user config prefers cloud.url.
 func TestResolveBackendURLPrecedence(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	if err := cliauth.SaveConfig(&cliauth.Config{
 		Cloud: cliauth.CloudConfig{URL: "https://cloud.example.com"},
@@ -42,7 +43,7 @@ func TestResolveBackendURLPrecedence(t *testing.T) {
 
 func TestResolveBackendURL_CloudPreferredOverDeprecatedBackend(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 	if err := cliauth.SaveConfig(&cliauth.Config{
 		Cloud:   cliauth.CloudConfig{URL: "https://cloud.example.com"},
 		Backend: cliauth.BackendConfig{URL: "https://legacy.example.com"},
@@ -56,7 +57,7 @@ func TestResolveBackendURL_CloudPreferredOverDeprecatedBackend(t *testing.T) {
 
 func TestResolveBackendURL_DeprecatedBackendAliasHonored(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 	// Only the deprecated backend.url is set.
 	if err := cliauth.SaveConfig(&cliauth.Config{
 		Backend: cliauth.BackendConfig{URL: "https://legacy.example.com"},
@@ -72,7 +73,7 @@ func TestResolveBackendURL_DeprecatedBackendAliasHonored(t *testing.T) {
 func TestResolveScopePrecedence(t *testing.T) {
 	// flag > env > intent > link > `orun workspace use` (specs/oidc-ci-tenancy
 	// §4.1). HOME is isolated because the selection rung reads ~/.orun/config.yaml.
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv(orgEnvVar, "env-org")
 	t.Setenv(projectEnvVar, "env-project")
 
@@ -139,7 +140,7 @@ func TestIntentScopeAndStrictMode(t *testing.T) {
 // Workspace spelling leads, the legacy org spelling is still honored, and when
 // both are present Workspace wins — for the env layer and the intent layer.
 func TestWorkspaceAliasResolution(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	// ORUN_WORKSPACE is honored at the env layer.
 	t.Setenv(workspaceEnvVar, "ws-env")
 	t.Setenv(orgEnvVar, "")

@@ -8,12 +8,13 @@ import (
 
 	"github.com/sourceplane/orun/internal/model"
 	"github.com/sourceplane/orun/internal/sourcectx"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // TestAutopushEnabled covers the OR of the two sources. The user-config branch
 // is exercised via HOME isolation (no file → off); the intent branch is direct.
 func TestAutopushEnabled(t *testing.T) {
-	t.Setenv("HOME", t.TempDir()) // no ~/.orun/config.yaml → cloud.catalog.autopush off
+	homefx.Set(t, t.TempDir()) // no ~/.orun/config.yaml → cloud.catalog.autopush off
 
 	if autopushEnabled(nil) {
 		t.Fatal("autopushEnabled(nil) = true, want false (no config)")
@@ -95,7 +96,7 @@ func TestLoadIntentForCloudConfigReadsAutopushCatalog(t *testing.T) {
 // TestMaybeAutoPushCatalog_DisabledIsNoOp asserts auto-sync is inert when the
 // config flag is off — it must not touch the network, write a marker, or panic.
 func TestMaybeAutoPushCatalog_DisabledIsNoOp(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv(backendURLEnvVar, "")
 
 	dir := t.TempDir()

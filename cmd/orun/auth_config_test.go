@@ -5,11 +5,12 @@ import (
 
 	"github.com/sourceplane/orun/internal/cliauth"
 	"github.com/sourceplane/orun/internal/model"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 func TestResolveBackendURLWithConfigPrefersExplicitSources(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	if err := cliauth.SaveConfig(&cliauth.Config{Backend: cliauth.BackendConfig{URL: "https://config.example.com"}}); err != nil {
 		t.Fatalf("SaveConfig() error = %v", err)
@@ -39,7 +40,7 @@ func TestResolveBackendURLWithConfigPrefersExplicitSources(t *testing.T) {
 // is somewhere to fall to, and that it is the right somewhere.
 func TestResolveBackendURLFallsToTheProductionAPI(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp) // no ~/.orun/config.yaml
+	homefx.Set(t, tmp) // no ~/.orun/config.yaml
 	t.Setenv(backendURLEnvVar, "")
 
 	got := resolveBackendURLWithConfig(nil, "")
@@ -60,7 +61,7 @@ func TestResolveBackendURLFallsToTheProductionAPI(t *testing.T) {
 // the old behaviour.
 func TestResolveBackendURLIgnoresAnEmptyConfigFile(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 	t.Setenv(backendURLEnvVar, "")
 	if err := cliauth.SaveConfig(&cliauth.Config{}); err != nil {
 		t.Fatalf("SaveConfig() error = %v", err)

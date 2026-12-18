@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -125,6 +126,9 @@ func TestDigest_OutsideGitHashesTheFiles(t *testing.T) {
 	write(t, filepath.Join(root, "svc/main.py"), "print(2)\n")
 	if digest(t, root, "svc") == first {
 		t.Fatal("an edit moves the digest")
+	}
+	if runtime.GOOS == "windows" {
+		return // no executable bit to change
 	}
 	if err := os.Chmod(filepath.Join(root, "svc/main.py"), 0o755); err != nil {
 		t.Fatal(err)

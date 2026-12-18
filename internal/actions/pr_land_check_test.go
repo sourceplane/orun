@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -111,6 +112,9 @@ func TestChecksIsCiOrLocal(t *testing.T) {
 // ── checkInBox runs this binary as a child: here, a stand-in that logs ──────
 
 func standInOrun(t *testing.T, failOn string) (logFile string) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in orun is a shell script, which Windows cannot start as a program")
+	}
 	t.Helper()
 	dir := t.TempDir()
 	logFile = filepath.Join(dir, "calls.log")

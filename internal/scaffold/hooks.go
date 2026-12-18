@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // hookRunner executes declared hooks after placement, outside the template
@@ -273,6 +275,9 @@ func (hr *hookRunner) runArgv(h Hook) error {
 	argv, err := hr.renderArgv(h)
 	if err != nil {
 		return err
+	}
+	if argv, err = hostos.ResolveArgv(argv, hr.outDir); err != nil {
+		return fmt.Errorf("hook %q: %w", h.ID, err)
 	}
 	cmd := exec.Command(argv[0], argv[1:]...) //nolint:gosec // declared argv, no shell, opt-in
 	cmd.Dir = hr.outDir

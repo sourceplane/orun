@@ -92,23 +92,16 @@ kind: Workflow
 metadata: { name: x }
 steps:
   - name: where
-    run: ["pwd"]
-    outputs: { dir: "stdout.trim()" }
+    run: ["sh", "-c", "echo x > here"]
 `)
 	res, err := Run(context.Background(), wf, RunOptions{RunRoot: root})
 	if err != nil || res.Status != "succeeded" {
 		t.Fatalf("run: %v %+v", err, res)
 	}
-	got := res.Steps["where"].Outputs["dir"].(string)
-	want := filepath.Join(root, res.ExecID)
-	// Resolve symlinks (macOS /var → /private/var) before comparing.
-	rg, _ := filepath.EvalSymlinks(got)
-	rw, _ := filepath.EvalSymlinks(want)
-	if rg != rw {
-		t.Fatalf("cwd: got %q want %q", got, want)
-	}
-	if _, err := os.Stat(want); err != nil {
-		t.Fatal(err)
+	// What the step wrote, not what it calls the place: Git Bash's pwd says
+	// /tmp for a Windows temp directory.
+	if _, err := os.Stat(filepath.Join(root, res.ExecID, "here")); err != nil {
+		t.Fatalf("the step did not run in its run directory: %v", err)
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // stagedWorkspace describes a per-job isolated working tree materialized from
@@ -263,7 +265,7 @@ func materializeComponent(src, dst, rel string, policy stagePolicy) error {
 				found = true
 				continue
 			}
-			if err := os.Symlink(filepath.Join(curSrc, name), filepath.Join(curDst, name)); err != nil {
+			if err := hostos.Symlink(filepath.Join(curSrc, name), filepath.Join(curDst, name)); err != nil {
 				return fmt.Errorf("link %s: %w", filepath.Join(curDst, name), err)
 			}
 		}
@@ -305,7 +307,7 @@ func materializeTree(src, dst string, policy stagePolicy, top bool) error {
 				continue
 			}
 			if _, dep := depDirs[name]; dep && top && policy.sharedDeps {
-				if err := os.Symlink(srcPath, dstPath); err != nil {
+				if err := hostos.Symlink(srcPath, dstPath); err != nil {
 					return fmt.Errorf("link %s: %w", dstPath, err)
 				}
 				continue
@@ -321,12 +323,12 @@ func materializeTree(src, dst string, policy stagePolicy, top bool) error {
 			return err
 		}
 		mode := info.Mode()
-		if mode&os.ModeSymlink != 0 {
+		if hostos.IsLink(srcPath, mode) {
 			target, err := os.Readlink(srcPath)
 			if err != nil {
 				return fmt.Errorf("readlink %s: %w", srcPath, err)
 			}
-			if err := os.Symlink(target, dstPath); err != nil {
+			if err := hostos.Symlink(target, dstPath); err != nil {
 				return fmt.Errorf("symlink %s: %w", dstPath, err)
 			}
 			continue

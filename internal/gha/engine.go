@@ -25,6 +25,7 @@ import (
 	actmodel "github.com/nektos/act/pkg/model"
 	"github.com/sourceplane/orun/internal/cachehome"
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 	"github.com/sourceplane/orun/internal/outtee"
 	"github.com/sourceplane/orun/internal/procgroup"
@@ -506,7 +507,7 @@ func (e *Engine) newJobState(ctx ExecContext, job model.PlanJob) (*jobState, err
 		RunAttempt:       firstNonEmpty(baseEnv["GITHUB_RUN_ATTEMPT"], "1"),
 		RunID:            firstNonEmpty(baseEnv["GITHUB_RUN_ID"], strconv.FormatInt(time.Now().UnixNano(), 10)),
 		RunNumber:        firstNonEmpty(baseEnv["GITHUB_RUN_NUMBER"], "1"),
-		Actor:            firstNonEmpty(baseEnv["GITHUB_ACTOR"], os.Getenv("USER"), "orun"),
+		Actor:            firstNonEmpty(baseEnv["GITHUB_ACTOR"], hostos.Username(), "orun"),
 		Repository:       firstNonEmpty(baseEnv["GITHUB_REPOSITORY"], repository),
 		EventName:        firstNonEmpty(baseEnv["GITHUB_EVENT_NAME"], "workflow_dispatch"),
 		Sha:              sha,
@@ -548,11 +549,14 @@ func (e *Engine) newJobState(ctx ExecContext, job model.PlanJob) (*jobState, err
 	globalEnv["RUNNER_TOOL_CACHE"] = e.toolCacheDir
 	globalEnv["RUNNER_OS"] = runnerOS()
 	globalEnv["RUNNER_ARCH"] = runnerArch()
+	globalEnv["HOME"] = homeDir
 	if runtime.GOOS == "windows" {
+		// Programs read USERPROFILE or the drive and path pair; Git Bash and
+		// the tools it runs read HOME.
+		drive := filepath.VolumeName(homeDir)
 		globalEnv["USERPROFILE"] = homeDir
-		globalEnv["HOMEPATH"] = homeDir
-	} else {
-		globalEnv["HOME"] = homeDir
+		globalEnv["HOMEDRIVE"] = drive
+		globalEnv["HOMEPATH"] = strings.TrimPrefix(homeDir, drive)
 	}
 
 	// Per-job tool-install prefixes. Without these, `npm install -g pnpm`
@@ -1189,6 +1193,9 @@ func (e *Engine) runDockerContainer(ctx ExecContext, state *jobState, githubCont
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
+		if hostos.HostOnlyEnv(key) {
+			continue
+		}
 		command = append(command, "-e", key+"="+env[key])
 	}
 	if strings.TrimSpace(entrypoint) != "" {
@@ -1618,13 +1625,11 @@ func prepareShellCommand(shell string, script string, workingDir string, tempDir
 			return "", nil, nil, fmt.Errorf("composite run steps must declare a shell")
 		}
 		if runtime.GOOS == "windows" {
-			if _, err := lookPathWithEnv("pwsh", env); err == nil {
-				resolvedShell = "pwsh"
-			} else if _, err := lookPathWithEnv("powershell", env); err == nil {
-				resolvedShell = "powershell"
-			} else {
-				resolvedShell = "cmd"
-			}
+			// Not PowerShell, GitHub's default on its Windows runners: the
+			// steps a composition carries are POSIX shell, and PowerShell
+			// would run some of them and mean something else. A step for
+			// PowerShell says `shell: pwsh`.
+			resolvedShell = "bash"
 		} else if _, err := lookPathWithEnv("bash", env); err == nil {
 			resolvedShell = "bash"
 		} else {
@@ -1733,22 +1738,39 @@ func lookPathWithEnv(file string, env map[string]string) (string, error) {
 	if env != nil {
 		pathValue = env["PATH"]
 	}
+	if runtime.GOOS == "windows" {
+		return lookPathWindows(file, firstNonEmpty(pathValue, os.Getenv("PATH")))
+	}
 	if pathValue == "" {
 		return exec.LookPath(file)
 	}
 	for _, directory := range filepath.SplitList(pathValue) {
 		candidate := filepath.Join(directory, file)
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-			if runtime.GOOS == "windows" || info.Mode()&0111 != 0 {
+			if info.Mode()&0111 != 0 {
 				return candidate, nil
 			}
 		}
-		if runtime.GOOS == "windows" {
-			for _, ext := range strings.Split(strings.TrimPrefix(os.Getenv("PATHEXT"), ";"), ";") {
-				pathCandidate := candidate + ext
-				if info, err := os.Stat(pathCandidate); err == nil && !info.IsDir() {
-					return pathCandidate, nil
-				}
+	}
+	return "", fmt.Errorf("%s not found in PATH", file)
+}
+
+// lookPathWindows finds file on pathValue the way Windows does, by the
+// extensions it can run: npm is npm.cmd there, and the extensionless npm
+// beside it is a script for another system.
+func lookPathWindows(file, pathValue string) (string, error) {
+	if file == "sh" || file == "bash" {
+		return hostos.POSIXShell(file, pathValue)
+	}
+	extensions := filepath.SplitList(firstNonEmpty(os.Getenv("PATHEXT"), ".COM;.EXE;.BAT;.CMD"))
+	if filepath.Ext(file) != "" {
+		extensions = append([]string{""}, extensions...)
+	}
+	for _, directory := range filepath.SplitList(pathValue) {
+		for _, extension := range extensions {
+			candidate := filepath.Join(directory, file+extension)
+			if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+				return candidate, nil
 			}
 		}
 	}

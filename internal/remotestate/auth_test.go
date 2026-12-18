@@ -10,7 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/remotestate"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 func TestOIDCTokenSource_MissingEnv(t *testing.T) {
@@ -125,7 +127,7 @@ func TestOIDCPathDoesNotRequireLocalSession(t *testing.T) {
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "req-token")
 	// No local session; HOME points to empty temp dir.
 	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
+	homefx.Set(t, tmp)
 
 	src, nsID, _, err := remotestate.ResolveTokenSource(context.Background(), remotestate.ResolveOptions{
 		BackendURL: "https://api.example.com",
@@ -301,6 +303,9 @@ func TestFileTokenSourceReadsPerCall(t *testing.T) {
 }
 
 func TestFileTokenSourceRefusesLoosePermissions(t *testing.T) {
+	if !hostos.PrivateModes {
+		t.Skip("permission bits do not say who can read a file here")
+	}
 	path := filepath.Join(t.TempDir(), "session-token")
 	if err := os.WriteFile(path, []byte("secret\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -372,7 +377,7 @@ func TestResolveAuthUsesTokenFileBeforeLocalSession(t *testing.T) {
 // to log in again over a login that might still be valid.
 func TestResolveAuthReportsAnUnreadableStoreAsSuch(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv("ORUN_TOKEN", "")
 	t.Setenv("ORUN_TOKEN_FILE", "")
@@ -397,7 +402,7 @@ func TestResolveAuthReportsAnUnreadableStoreAsSuch(t *testing.T) {
 }
 
 func TestResolveAuthStillSaysNoLoginWhenThereIsNone(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv("ORUN_TOKEN", "")
 	t.Setenv("ORUN_TOKEN_FILE", "")

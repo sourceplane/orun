@@ -9,6 +9,7 @@ import (
 
 	"github.com/sourceplane/orun/internal/cachehome"
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/hostos"
 	"github.com/sourceplane/orun/internal/model"
 	"github.com/sourceplane/orun/internal/ui"
 )
@@ -149,7 +150,7 @@ func copyDirTree(src, dst string) error {
 		switch {
 		case mode.IsDir():
 			return os.MkdirAll(target, mode.Perm()|0o700)
-		case mode&os.ModeSymlink != 0:
+		case hostos.IsLink(path, mode):
 			link, err := os.Readlink(path)
 			if err != nil {
 				return err
@@ -157,7 +158,7 @@ func copyDirTree(src, dst string) error {
 			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 				return err
 			}
-			return os.Symlink(link, target)
+			return hostos.Symlink(link, target)
 		case mode.IsRegular():
 			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 				return err

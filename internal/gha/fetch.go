@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/cachehome"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 var shaPattern = regexp.MustCompile(`^[a-fA-F0-9]{40}$`)
@@ -367,6 +368,9 @@ func extractTarGzStream(r io.Reader, destination string) error {
 	}
 	defer gzipReader.Close()
 
+	// Links are made after every file is in place: no file is ever written
+	// through one, and Windows needs to see what a link points at to make it.
+	var links []archiveLink
 	tarReader := tar.NewReader(gzipReader)
 	for {
 		header, err := tarReader.Next()
@@ -385,6 +389,9 @@ func extractTarGzStream(r io.Reader, destination string) error {
 		relativePath := parts[1]
 		if relativePath == "" {
 			continue
+		}
+		if !filepath.IsLocal(filepath.FromSlash(relativePath)) {
+			return fmt.Errorf("action tar entry %q is outside the action", header.Name)
 		}
 
 		targetPath := filepath.Join(destination, filepath.FromSlash(relativePath))
@@ -409,16 +416,75 @@ func extractTarGzStream(r io.Reader, destination string) error {
 				return fmt.Errorf("close extracted file %s: %w", targetPath, err)
 			}
 		case tar.TypeSymlink:
-			if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
-				return fmt.Errorf("create parent directory for symlink %s: %w", targetPath, err)
-			}
-			if err := os.Symlink(header.Linkname, targetPath); err != nil && !os.IsExist(err) {
-				return fmt.Errorf("create extracted symlink %s: %w", targetPath, err)
-			}
+			links = append(links, archiveLink{path: filepath.FromSlash(relativePath), target: filepath.FromSlash(header.Linkname)})
 		}
 	}
 
+	return extractLinks(destination, links)
+}
+
+// archiveLink is a symlink entry: its path in the action and what it names.
+type archiveLink struct{ path, target string }
+
+// extractLinks makes an archive's links. One that leads outside the action, or
+// to nothing, is left out: the action cannot have meant a file of this
+// machine, and repositories do carry such links among their test fixtures.
+func extractLinks(destination string, links []archiveLink) error {
+	if len(links) == 0 {
+		return nil
+	}
+	real, err := filepath.EvalSymlinks(destination)
+	if err != nil {
+		return fmt.Errorf("resolve %s: %w", destination, err)
+	}
+	// root refuses to make a directory through a link that leads outside.
+	root, err := os.OpenRoot(real)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", real, err)
+	}
+	defer root.Close()
+
+	// A link may name another link that comes later, so go round until a pass
+	// makes none.
+	for len(links) > 0 {
+		var waiting []archiveLink
+		for _, link := range links {
+			if err := root.MkdirAll(filepath.Dir(link.path), 0755); err != nil {
+				return fmt.Errorf("create parent directory for symlink %s: %w", link.path, err)
+			}
+			parent, err := filepath.EvalSymlinks(filepath.Join(real, filepath.Dir(link.path)))
+			if err != nil {
+				return fmt.Errorf("resolve the directory of symlink %s: %w", link.path, err)
+			}
+			if filepath.IsAbs(link.target) || !insideDir(real, parent) {
+				continue
+			}
+			// Not filepath.Join: it would cancel "link/.." on paper, where the
+			// system goes through the link first.
+			resolved, err := filepath.EvalSymlinks(parent + string(filepath.Separator) + link.target)
+			if err != nil {
+				waiting = append(waiting, link)
+				continue
+			}
+			if !insideDir(real, resolved) {
+				continue
+			}
+			if err := hostos.Symlink(link.target, filepath.Join(parent, filepath.Base(link.path))); err != nil && !os.IsExist(err) {
+				return fmt.Errorf("create extracted symlink %s: %w", link.path, err)
+			}
+		}
+		if len(waiting) == len(links) {
+			return nil
+		}
+		links = waiting
+	}
 	return nil
+}
+
+// insideDir reports whether path is dir or below it; both are resolved.
+func insideDir(dir, path string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 var refSlugPattern = regexp.MustCompile(`[^A-Za-z0-9._-]+`)

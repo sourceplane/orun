@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // The O2 CLI seam, tested the way it runs: real subcommands executed against
@@ -21,7 +23,7 @@ import (
 
 func runTaskCmd(t *testing.T, cmd *cobra.Command, backend string, args ...string) (string, error) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	homefx.Set(t, t.TempDir())
 	t.Setenv("ORUN_TOKEN", "test-token")
 	if backend != "" {
 		args = append(args, "--backend-url", backend, "--workspace", "org_x")

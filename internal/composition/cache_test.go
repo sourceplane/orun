@@ -8,6 +8,7 @@ import (
 
 	"github.com/sourceplane/orun/internal/fslock"
 	"github.com/sourceplane/orun/internal/model"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // A dir source is loaded where it is: the digest still validates it and
@@ -15,7 +16,7 @@ import (
 // (specs/orun-cache-efficiency F5: one full copy per edit, never removed).
 func TestResolveDirectorySource_LoadsThePackageInPlace(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	rootDir := t.TempDir()
 	packageDir := filepath.Join(rootDir, "core")
 	writeCompositionPackage(t, packageDir, "core", map[string]packageJob{
@@ -143,7 +144,7 @@ func TestFillCacheEntry_WaitsForAnotherProcessAndKeepsItsFill(t *testing.T) {
 // digest is a hit.
 func TestResolveArchiveSource_ExtractsOncePerDigest(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	rootDir := t.TempDir()
 	packageDir := filepath.Join(rootDir, "package")
 	archivePath := filepath.Join(rootDir, "dist", "core.tgz")

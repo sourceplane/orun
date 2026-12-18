@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/sourceplane/orun/internal/cliauth"
+	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
 // The live check in `orun auth status` (2026-09-18). Status used to print the
@@ -25,7 +26,7 @@ import (
 func liveSession(t *testing.T, backend string, accessValid bool) {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	homefx.Set(t, home)
 	t.Setenv("ORUN_CREDENTIAL_STORE", "file")
 	t.Setenv(backendURLEnvVar, "")
 	t.Chdir(home)

@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 func TestFileCredentialStoreRoundTrip(t *testing.T) {
@@ -37,7 +39,7 @@ func TestFileCredentialStoreRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Stat(%s) error = %v", path, err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if hostos.PrivateModes && info.Mode().Perm() != 0o600 {
 		t.Fatalf("credentials mode = %o, want 0600", info.Mode().Perm())
 	}
 }

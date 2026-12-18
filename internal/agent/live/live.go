@@ -15,8 +15,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // Entry describes one live session body.
@@ -55,7 +56,7 @@ func Write(dir string, e Entry) error {
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, entryPath(dir, e.SessionID))
+	return hostos.Rename(tmp, entryPath(dir, e.SessionID))
 }
 
 // UpdateState rewrites one entry's state in place. A missing entry is not an
@@ -139,19 +140,8 @@ func List(dir string) ([]Entry, error) {
 	return out, nil
 }
 
-// pidAlive reports whether a process exists (signal 0 probe).
+// pidAlive reports whether a process exists.
 func pidAlive(pid int) bool {
-	if pid <= 0 {
-		return false
-	}
-	p, err := os.FindProcess(pid)
-	if err != nil {
-		return false
-	}
-	err = p.Signal(syscall.Signal(0))
-	if err == nil {
-		return true
-	}
-	// EPERM means it exists but is not ours — alive for sweep purposes.
-	return errors.Is(err, syscall.EPERM)
+	// One that exists but is not ours is alive for sweep purposes.
+	return hostos.Alive(pid)
 }

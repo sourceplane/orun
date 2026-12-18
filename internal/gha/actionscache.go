@@ -15,6 +15,7 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/sourceplane/orun/internal/cachehome"
 	"github.com/sourceplane/orun/internal/fslock"
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // Native actions/cache (specs/orun-cache-efficiency CE7). GitHub's cache
@@ -321,7 +322,7 @@ func copyPath(src, dst string) error {
 			return err
 		}
 		_ = os.RemoveAll(dst)
-		return os.Symlink(target, dst)
+		return hostos.Symlink(target, dst)
 	case info.IsDir():
 		return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -338,7 +339,7 @@ func copyPath(src, dst string) error {
 					return err
 				}
 				_ = os.Remove(out)
-				return os.Symlink(target, out)
+				return hostos.Symlink(target, out)
 			}
 			fi, err := d.Info()
 			if err != nil {

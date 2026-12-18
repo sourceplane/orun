@@ -8,8 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"time"
+
+	"github.com/sourceplane/orun/internal/hostos"
 )
 
 // streamMu serializes streamed step-output lines across concurrently running
@@ -95,11 +98,12 @@ func runExec(ctx context.Context, s *Step, vars map[string]any, runDir string, s
 		}
 	}
 
-	// Hygienic base (WA0 decision): PATH/HOME/TMPDIR pass through — without
-	// them no real tool runs — plus exactly the declared keys. Nothing else
+	// Hygienic base (WA0 decision): PATH/HOME/TMPDIR (and on Windows the
+	// system's own, SystemRoot and the like) pass through — without them no
+	// real tool runs — plus exactly the declared keys. Nothing else
 	// is inherited; credentials travel via connection:, never ambient env.
 	env := []string{}
-	for _, k := range []string{"PATH", "HOME", "TMPDIR"} {
+	for _, k := range hostos.BaseEnvNames() {
 		if v, ok := os.LookupEnv(k); ok {
 			if k == "PATH" {
 				// Steps that call `orun` must get THE binary running this
@@ -148,6 +152,11 @@ func runExec(ctx context.Context, s *Step, vars map[string]any, runDir string, s
 		env = append(env, fmt.Sprintf("%s=%v", k, v))
 	}
 
+	// Windows starts neither a #! script nor /bin/sh by itself.
+	argv, err := hostos.ResolveArgv(argv, cwd)
+	if err != nil {
+		return fmt.Errorf("run: %w", err)
+	}
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // declared argv, no shell (design §6)
 	cmd.Dir = cwd
 	cmd.Env = env
@@ -163,7 +172,7 @@ func runExec(ctx context.Context, s *Step, vars map[string]any, runDir string, s
 	cmd.Stdout = io.MultiWriter(&limitWriter{w: &stdout}, outStream)
 	cmd.Stderr = io.MultiWriter(&limitWriter{w: &stderr}, errStream)
 
-	err := cmd.Run()
+	err = cmd.Run()
 	outStream.flush()
 	errStream.flush()
 	st.Stdout, st.Stderr = stdout.String(), stderr.String()
@@ -200,17 +209,23 @@ func selfShimDir(runDir string) string {
 	if abs, err := filepath.Abs(dir); err == nil {
 		dir = abs
 	}
-	link := filepath.Join(dir, "orun")
+	name := "orun"
+	if runtime.GOOS == "windows" {
+		name = "orun.exe"
+	}
+	link := filepath.Join(dir, name)
 	shimMu.Lock()
 	defer shimMu.Unlock()
-	if target, err := os.Readlink(link); err == nil && target == self {
-		return dir
+	if target, err := os.Stat(link); err == nil {
+		if me, err := os.Stat(self); err == nil && os.SameFile(target, me) {
+			return dir
+		}
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return ""
 	}
 	_ = os.Remove(link)
-	if err := os.Symlink(self, link); err != nil {
+	if err := hostos.Symlink(self, link); err != nil {
 		return ""
 	}
 	return dir

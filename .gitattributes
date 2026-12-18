@@ -1,0 +1,3 @@
+# Every file is LF in the working tree on every machine: embedded assets and
+# golden files are compared and hashed byte for byte.
+* text=auto eol=lf
