@@ -96,9 +96,9 @@ Exit codes:
 	cmd.Flags().BoolVar(&catalogStrictFlag, "strict", false, "Alias for --catalog-strict")
 	cmd.Flags().BoolVar(&catalogNoInferFlag, "no-infer", false, "Disable the inference layer (stage 6)")
 	cmd.Flags().BoolVar(&catalogJSONFlag, "json", false, "Stable machine-readable output")
-	cmd.Flags().BoolVar(&catalogRefreshPush, "push", false, "After refreshing, push the snapshot to Orun Cloud and advance the head")
+	cmd.Flags().BoolVar(&catalogRefreshPush, "push", false, "After refreshing, push the snapshot to Orunbase and advance the head")
 	cmd.Flags().StringVar(&catalogRefreshEnvironment, "environment", "", "With --push: target a named environment head (default: the project-wide head)")
-	cmd.Flags().StringVar(&catalogRefreshBackendURL, "backend-url", "", "With --push: backend URL (Orun Cloud or self-hosted)")
+	cmd.Flags().StringVar(&catalogRefreshBackendURL, "backend-url", "", "With --push: backend URL (Orunbase or self-hosted)")
 
 	parent.AddCommand(cmd)
 }

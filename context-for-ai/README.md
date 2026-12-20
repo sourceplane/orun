@@ -9,7 +9,7 @@ The canonical narrative is the docs page
 [Agents in orun repositories](https://orun.dev/docs/ai-context/orun-repositories/);
 this pack is the same guidance in a form you can copy into another repository.
 
-It is not a guide to modifying the Orun CLI source code. It explains how to understand and safely change an application, platform, or infrastructure repository that uses `intent.yaml`, discovered `component.yaml` files, composition sources, profiles, dependencies, and compiled plans.
+It is not a guide to modifying the orun source code. It explains how to understand and safely change an application, platform, or infrastructure repository that uses `intent.yaml`, discovered `component.yaml` files, composition sources, profiles, dependencies, and compiled plans.
 
 ## Reading order
 
@@ -23,7 +23,7 @@ It is not a guide to modifying the Orun CLI source code. It explains how to unde
 
 ## Core idea
 
-An Orun repo is a desired-state component repo. The important boundary is:
+An orun repo is a desired-state component repo. The important boundary is:
 
 ```text
 intent.yaml + component.yaml files + composition sources
@@ -31,7 +31,7 @@ intent.yaml + component.yaml files + composition sources
         -> explicit runtime execution
 ```
 
-Do not treat an Orun repo as a loose collection of CI scripts. Components declare what they are. Compositions define how a type is validated and executed. The plan is the reviewable compiled artifact where implicit behavior becomes explicit.
+Do not treat an orun repo as a loose collection of CI scripts. Components declare what they are. Compositions define how a type is validated and executed. The plan is the reviewable compiled artifact where implicit behavior becomes explicit.
 
 ## Safe workflow for AI agents
 
@@ -49,7 +49,7 @@ If `orun` is not available, inspect the files directly and document the missing 
 
 ## What this pack should help an AI do
 
-- Recognize `intent.yaml` as the repo-level desired-state control plane.
+- Recognize `intent.yaml` as the repo's declared desired state.
 - Treat each `component.yaml` as an ownership boundary for one deployable or operable unit.
 - Preserve composability by changing typed component parameters and compositions instead of adding hidden scripts.
 - Understand environment subscriptions, domains, defaults, profiles, dependencies, trigger bindings, and inherited presets.

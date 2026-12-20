@@ -34,10 +34,10 @@ func useNextTUI() bool {
 
 var tuiCmd = &cobra.Command{
 	Use:   "tui",
-	Short: "Open the Orun Cockpit TUI",
-	Long: "Launch the interactive Orun Cockpit: browse components, generate plans, " +
-		"run, and inspect logs. The TUI is a component-native control plane over " +
-		"Orun internal packages — it never shells out to the orun binary.",
+	Short: "Open the orun TUI",
+	Long: "Launch the interactive orun TUI: browse components, generate plans, " +
+		"run, and inspect logs. The TUI works directly over orun's internal " +
+		"packages — it never shells out to the orun binary.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTUI(cmd.Context())
 	},
@@ -50,7 +50,7 @@ func registerTuiCommand(root *cobra.Command) {
 	tuiCmd.Flags().StringVar(&tuiBackendURL, "backend-url", "",
 		fmt.Sprintf("orun-backend URL (or set %s)", backendURLEnvVar))
 	tuiCmd.Flags().BoolVar(&tuiNext, "next", false,
-		fmt.Sprintf("Launch the cockpit v2 (same as: orun tui-next, or %s=next)", tuiNextEnvVar))
+		fmt.Sprintf("Launch the TUI v2 (same as: orun tui-next, or %s=next)", tuiNextEnvVar))
 	root.AddCommand(tuiNextCmd)
 }
 
@@ -59,9 +59,9 @@ func registerTuiCommand(root *cobra.Command) {
 // land and a release has soaked.
 var tuiNextCmd = &cobra.Command{
 	Use:   "tui-next",
-	Short: "Open the next-generation Orun Cockpit (preview)",
-	Long: "Launch the cockpit v2 (specs/orun-tui-v2): the terminal head of orun " +
-		"cloud — Home, Agents, Activity, Catalog, and Events over the same " +
+	Short: "Open the next-generation orun TUI (preview)",
+	Long: "Launch the TUI v2 (specs/orun-tui-v2): the terminal head of orun " +
+		"and Orunbase — Home, Agents, Activity, Catalog, and Events over the same " +
 		"state store, stream-driven and frame-stable. Preview: it becomes the " +
 		"default `orun tui` after the cloud lanes land and a release soaks.",
 	RunE: func(cmd *cobra.Command, args []string) error {

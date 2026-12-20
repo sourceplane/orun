@@ -118,7 +118,7 @@ func registerRunCommand(root *cobra.Command) {
 	runCmd.Flags().BoolVar(&runRefreshActions, "refresh-actions", false, "Resolve every action's tag or branch against GitHub this run, instead of trusting the version resolved earlier (or set ORUN_REFRESH_ACTIONS=1)")
 	runCmd.Flags().BoolVar(&runBackground, "background", false, "Run the plan detached and return immediately. Track via 'orun status --watch'")
 
-	runCmd.Flags().BoolVar(&runRemoteState, "remote-state", false, "Use the Orun Cloud backend for distributed run coordination (sets ORUN_REMOTE_STATE=true)")
+	runCmd.Flags().BoolVar(&runRemoteState, "remote-state", false, "Use Orunbase for distributed run coordination (sets ORUN_REMOTE_STATE=true)")
 	runCmd.Flags().BoolVar(&runLocal, "local", false, "Force local filesystem state for this run, overriding remote-state config/flags (the escape hatch when the backend is down)")
 	runCmd.Flags().StringVar(&runBackendURL, "backend-url", "", "Backend URL for remote state (or set ORUN_BACKEND_URL)")
 	runCmd.Flags().StringVar(&runOrg, "workspace", "", "Workspace scope for remote state (overrides the linked workspace; or set ORUN_WORKSPACE)")

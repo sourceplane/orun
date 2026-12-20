@@ -11,7 +11,7 @@ people can help you quickly.
 | A bug in the CLI, the compiler, a runner, or the docs | [Open a bug report](https://github.com/sourceplane/orun/issues/new?template=bug_report.yml) |
 | A feature or design idea | [Open a feature request](https://github.com/sourceplane/orun/issues/new?template=feature_request.yml) |
 | A security vulnerability | [SECURITY.md](SECURITY.md), never a public issue |
-| The hosted Orunbase service (console, API, billing, workspaces) | [docs.orunbase.com](https://docs.orunbase.com) and the [orun-cloud](https://github.com/sourceplane/orun-cloud) repository |
+| Orunbase, the foundation for your software factory, built on orun (console, API, billing, workspaces) | [docs.orunbase.com](https://docs.orunbase.com), [orunbase.com](https://orunbase.com), <sales@orunbase.com>, or the [Discord](https://discord.gg/KhgwhKffQ) |
 
 ## Before you ask
 
@@ -31,7 +31,7 @@ people can help you quickly.
   reproduce it. `orun debug --intent <file>` prints every compiler stage and is
   usually the fastest way to locate where a plan goes wrong.
 - For runner problems, the `plan.json` and the output of `orun logs --failed`.
-- For cloud problems, the output of `orun auth status`, `orun workspace`, and
+- For Orunbase problems, the output of `orun auth status`, `orun workspace`, and
   `orun cloud status`. These never print secrets.
 
 ## Response expectations

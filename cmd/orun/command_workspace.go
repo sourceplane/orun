@@ -23,7 +23,7 @@ func registerWorkspaceCommand(root *cobra.Command) {
 		Use:     "workspace",
 		Aliases: []string{"ws"},
 		Short:   "Show, list, and choose the workspace you are working in",
-		Long: `Every Orun Cloud command runs against one workspace. Choose it once:
+		Long: `Every Orunbase command runs against one workspace. Choose it once:
 
   orun workspace use <ws-id|slug>    select the working workspace
   orun workspace                     show the current one and where it came from

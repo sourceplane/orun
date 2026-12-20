@@ -81,7 +81,7 @@ func cloudClient(ctx context.Context, backendURLFlag, orgFlag string) (*remotest
 // subcommand carries: --workspace, --backend-url, --json.
 func addCloudScopeFlags(cmd *cobra.Command, workspace, backendURL *string, asJSON *bool) {
 	cmd.Flags().StringVar(workspace, "workspace", "", "target workspace (org id or slug; defaults to the linked repo's)")
-	cmd.Flags().StringVar(backendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	cmd.Flags().StringVar(backendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	cmd.Flags().BoolVar(asJSON, "json", false, "emit JSON")
 }
 

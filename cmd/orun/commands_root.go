@@ -79,7 +79,7 @@ var rootCmd = &cobra.Command{
 	Long: "orun is platform discipline as code. Declare your platform's structure and standards as intent, " +
 		"package them as baselines that evolve like code, ground your coding agents in them, " +
 		"and let the runner verify the intent, compile a deterministic plan, and execute it.\n\n" +
-		"Run `orun` with no arguments in an interactive terminal to open the Cockpit TUI; " +
+		"Run `orun` with no arguments in an interactive terminal to open the TUI; " +
 		"set ORUN_NO_TUI=1 (or run in a non-interactive shell) to print help instead.",
 	Version:       version,
 	SilenceUsage:  true,

@@ -25,7 +25,7 @@ var (
 
 var authCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Manage Orun CLI authentication",
+	Short: "Manage orun authentication",
 }
 
 func registerAuthCommand(root *cobra.Command) {
@@ -34,7 +34,7 @@ func registerAuthCommand(root *cobra.Command) {
 
 	loginCmd := &cobra.Command{
 		Use:   "login",
-		Short: "Authenticate this CLI with Orun and link this repo",
+		Short: "Authenticate this CLI with Orunbase and link this repo",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAuthLogin()
 		},
@@ -46,8 +46,8 @@ func registerAuthCommand(root *cobra.Command) {
 
 	statusCmd := &cobra.Command{
 		Use:   "status",
-		Short: "Show current Orun CLI login status",
-		Long: "Show the stored Orun CLI login, then check that it still works: an\n" +
+		Short: "Show current orun login status",
+		Long: "Show the stored orun login, then check that it still works: an\n" +
 			"expired access token is refreshed the way any command would refresh it,\n" +
 			"so a login the server no longer honours is reported here rather than\n" +
 			"at the next real command. --offline skips the check.",
@@ -59,7 +59,7 @@ func registerAuthCommand(root *cobra.Command) {
 
 	logoutCmd := &cobra.Command{
 		Use:   "logout",
-		Short: "Revoke the current Orun CLI login",
+		Short: "Revoke the current orun login",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAuthLogout()
 		},
@@ -67,7 +67,7 @@ func registerAuthCommand(root *cobra.Command) {
 
 	tokenCmd := &cobra.Command{
 		Use:   "token",
-		Short: "Print a short-lived Orun access token",
+		Short: "Print a short-lived access token for the current login",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAuthToken()
 		},

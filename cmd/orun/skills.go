@@ -25,7 +25,7 @@ func registerSkillsCommand(root *cobra.Command) {
 		Use:   "skills",
 		Short: "Hosted agent playbooks: list the registry, pull native skill files",
 		Long: `The skill registry (sealed, hosted policy): content-addressed revisions,
-the Sourceplane defaults shadowed by anything your org publishes. Agents
+the Orunbase defaults shadowed by anything your org publishes. Agents
 consume these through skills_list/skill_get on the platform MCP and the
 files 'orun agent run' materializes; this group is the same surface for
 humans and CI.`,

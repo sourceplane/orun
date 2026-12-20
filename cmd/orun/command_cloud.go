@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	cloudCmd        = &cobra.Command{Use: "cloud", Short: "Manage Orun Cloud workspace linkage"}
+	cloudCmd        = &cobra.Command{Use: "cloud", Short: "Manage Orunbase workspace linkage"}
 	cloudBackendURL string
 	cloudLinkOrg    string
 	cloudLinkProj   string
@@ -31,12 +31,12 @@ var (
 
 func registerCloudCommand(root *cobra.Command) {
 	root.AddCommand(cloudCmd)
-	cloudCmd.PersistentFlags().StringVar(&cloudBackendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	cloudCmd.PersistentFlags().StringVar(&cloudBackendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 
 	linkCmd := &cobra.Command{
 		Use:   "link",
-		Short: "Link this repo to an Orun Cloud org (advanced; auth login auto-links)",
-		Long: `Link the current repo to an Orun Cloud org.
+		Short: "Link this repo to an Orunbase workspace (advanced; auth login auto-links)",
+		Long: `Link the current repo to an Orunbase workspace.
 
 Most users never need this: 'orun auth login' already connects and links this
 repo automatically — the repo is the project, named after the git repo. Use
@@ -48,7 +48,7 @@ in ~/.orun/config.yaml. The non-interactive form skips all prompts:
 
   orun cloud link --org acme
 
-The Orun CLI session from 'orun auth login' is used for authorization; no
+The orun session from 'orun auth login' is used for authorization; no
 GitHub PAT or OAuth token is required.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runCloudLink()
@@ -60,7 +60,7 @@ GitHub PAT or OAuth token is required.`,
 
 	unlinkCmd := &cobra.Command{
 		Use:   "unlink",
-		Short: "Drop the local Orun Cloud link for the current repo",
+		Short: "Drop the local Orunbase link for the current repo",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runCloudUnlink()
 		},
@@ -68,7 +68,7 @@ GitHub PAT or OAuth token is required.`,
 
 	statusCmd := &cobra.Command{
 		Use:   "status",
-		Short: "Show the active Orun Cloud link for the current repo",
+		Short: "Show the active Orunbase link for the current repo",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runCloudStatus()
 		},
@@ -76,7 +76,7 @@ GitHub PAT or OAuth token is required.`,
 
 	openCmd := &cobra.Command{
 		Use:   "open",
-		Short: "Open this repo's Orun Cloud console page in the browser",
+		Short: "Open this repo's Orunbase console page in the browser",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runCloudOpen()
 		},
@@ -84,13 +84,13 @@ GitHub PAT or OAuth token is required.`,
 
 	workspaceCmd := &cobra.Command{
 		Use:   "workspace",
-		Short: "Manage Orun Cloud workspaces",
+		Short: "Manage Orunbase workspaces",
 	}
 	var wsCreateSlug, wsCreateAccount string
 	wsCreateCmd := &cobra.Command{
 		Use:   "create <name>",
 		Short: "Create a new workspace (org) owned by the current session",
-		Long: `Create a new Orun Cloud workspace. Prints its ws_… id and slug — the id is
+		Long: `Create a new Orunbase workspace. Prints its ws_… id and slug — the id is
 what the bootstrap flows take as --set workspace=…. Authenticates from the
 CLI session or ORUN_TOKEN (headless).
 

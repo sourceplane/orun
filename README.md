@@ -28,11 +28,12 @@ your coding agents read the same intent so they stay inside it; and a runner
 checks the intent, compiles it into a deterministic plan you can review, and
 executes that plan.
 
-It is a single Go binary. State lives in your repository. No server is
-required; when a team needs shared state, live runs, agents, or a product
-built from a baseline, the same CLI talks to **[Orunbase](https://orunbase.com)**,
-the hosted control plane, which is itself
-written as orun intent.
+orun is the open-source (MIT) CLI for platform discipline as code. Orunbase is
+built on it, and orun works without it. It is a single Go binary, state lives
+in your repository, and no server is required. When a team needs shared state,
+live runs, agents, or a product built from a baseline, the same CLI talks to
+**[Orunbase](https://orunbase.com)**, the foundation for your software factory,
+built on orun. Orunbase is itself written as orun intent.
 
 ```
   1 · DECLARE                2 · PACKAGE & EVOLVE          3 · GROUND AGENTS
@@ -43,7 +44,7 @@ written as orun intent.
         ▼
   4 · VERIFY ──────────▶ PLAN ───────────────▶ EXECUTE ─────────────▶ RECORD
   orun validate          orun plan             orun run               .orun/ objects
-  intent, rules          schemas, plan.json    shell · docker · gha   catalog · cockpit
+  intent, rules          schemas, plan.json    shell · docker · gha   catalog · tui
 ```
 
 ## See it work
@@ -127,7 +128,7 @@ From that, four properties follow:
 | Declare | Platform and component intent, golden paths as typed contracts, the effective intent explained field by field | `intent`, `component`, `compositions`, `work` |
 | Package & evolve | Golden paths as versioned, pinnable OCI Stacks; a scaffold engine and a baseline registry: a component, or a whole live product, from a `kind: Blueprint`, upgradable later | `new`, `baseline`, `pack`, `publish`, `fetch`, `login` |
 | Ground agents | One MCP server, hosted skills, an agent runtime with sealed briefs, a task plane, and a provenance pen: every pull request carries its lineage | `mcp`, `skills`, `agent`, `task`, `spec`, `pr`, `githooks` |
-| Verify → plan → execute | A checker and a planner that compile intent into an immutable, diffable DAG; a backend-swappable runtime; a cockpit; a derived catalog and object graph | `validate`, `debug`, `plan`, `run`, `workflow`, `approve`, `status`, `logs`, `describe`, `get`, `tui`, `catalog`, `objects`, `gc` |
+| Verify → plan → execute | A checker and a planner that compile intent into an immutable, diffable DAG; a backend-swappable runtime; a TUI; a derived catalog and object graph | `validate`, `debug`, `plan`, `run`, `workflow`, `approve`, `status`, `logs`, `describe`, `get`, `tui`, `catalog`, `objects`, `gc` |
 | Across all four | A cloud client for workspaces, secrets, integrations, and policy | `auth`, `workspace`, `cloud`, `secrets`, `integrations`, `policy`, `backend` |
 
 **What orun is not.** Not a CI system: it runs inside your CI or your shell
@@ -146,7 +147,7 @@ recommended path.
 **macOS and Linux**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sourceplane/orun/main/install.sh | sh
+curl -fsSL https://orun.dev/install.sh | bash
 ```
 
 It installs the latest release to `~/.local/bin`. `ORUN_VERSION=v2.73.4`
@@ -156,7 +157,7 @@ pins a version and `ORUN_INSTALL_DIR` changes the destination.
 no WSL)
 
 ```powershell
-irm https://raw.githubusercontent.com/sourceplane/orun/main/install.ps1 | iex
+irm https://orun.dev/install.ps1 | iex
 ```
 
 It verifies the download against `checksums.txt`, installs to
@@ -341,8 +342,8 @@ Read more: [How orun works](https://orun.dev/docs/overview/how-orun-works/),
 
 ## Documentation
 
-The documentation site is <https://orun.dev/docs/>; its source is
-[`website/`](website/).
+The documentation lives at <https://orun.dev/docs/>. The [`website/`](website/)
+directory is only a redirect stub for the retired docs host.
 
 - [What is orun?](https://orun.dev/docs/overview/what-is-orun/)
 - [Installation](https://orun.dev/docs/start/installation/) and [quick start](https://orun.dev/docs/start/quick-start/)
@@ -352,8 +353,8 @@ The documentation site is <https://orun.dev/docs/>; its source is
 - [CLI reference](https://orun.dev/docs/cli/orun/)
 - [Release notes](https://github.com/sourceplane/orun/releases)
 
-Orunbase, the hosted control plane, is documented at
-<https://docs.orunbase.com>. Contributor documents live under
+Orunbase, the foundation for your software factory, built on orun, is
+documented at <https://docs.orunbase.com>. Contributor documents live under
 [`docs/`](docs/README.md), and design specs under [`specs/`](specs/).
 
 ## Project status and roadmap
@@ -386,7 +387,6 @@ make build            # build ./orun
 make test             # go test ./...
 make lint fmt         # go vet, go fmt
 make verify-generated # regenerate the catalog schema and fail on drift
-cd website && npm ci && npm run docs:build   # the docs site; broken links fail the build
 ```
 
 ## Security

@@ -1,9 +1,7 @@
 # website/ — the retired docs host
 
-The orun docs are **https://orun.dev/docs/**. Their source moved to
-[sourceplane/orun-website](https://github.com/sourceplane/orun-website)
-(`apps/web/content/docs/`), the repository that serves orun.dev — the landing
-page, the installer and the docs — and deploys on every merge to its `main`.
+The orun docs live at **https://orun.dev/docs/**, the site that also serves
+the landing page and the installer. Nothing in this directory builds them.
 
 What is left here is the old host, `orun-docs.pages.dev` (the `orun-docs`
 Cloudflare Pages project), turned into a redirect so that every link to it —

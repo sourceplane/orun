@@ -146,6 +146,6 @@ func orgParams() []Param {
 		{Name: "org", Type: ParamString,
 			Description: "workspace id (ws_…/org_…) or slug; defaults to ORUN_WORKSPACE, then ORUN_ORG"},
 		{Name: "backendUrl", Type: ParamString,
-			Description: "platform base URL; defaults to ORUN_BACKEND_URL, then Orun Cloud"},
+			Description: "platform base URL; defaults to ORUN_BACKEND_URL, then Orunbase"},
 	}
 }

@@ -59,11 +59,11 @@ func registerCatalogAffectedCommand(parent *cobra.Command) {
 Reads the object-model catalog (its ownership map and dependency graph),
 classifies the change between --base and --head (or an explicit --files list),
 and reports the affected component set with a confidence signal. This is the
-same engine 'orun plan/run --changed' and the cockpit use.
+same engine 'orun plan/run --changed' and the TUI use.
 
   directlyChanged  components whose own inputs changed
   dependents       components that transitively depend on a changed one
-  affected         the cockpit "blast radius" (directlyChanged + dependents)
+  affected         the "blast radius" (directlyChanged + dependents)
   selection        the plan/run job set (directlyChanged + include:always deps)
 
 On classification ambiguity the engine over-reports (never under). A component.yaml

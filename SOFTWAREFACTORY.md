@@ -40,14 +40,15 @@ you can see what happened.
 
 ## Before you start
 
-You need an [Orunbase](https://orunbase.com) account (free is fine; that is
-the hosted control plane `orun` talks to for workspaces, secrets, and the
-baseline registry), the `orun` CLI at v2.58.15 or later, `gh` logged in to an
+You need an [Orunbase](https://orunbase.com) account (free is fine).
+Orunbase, the foundation for your software factory, built on orun, holds the
+workspaces, secrets, and baseline registry that `orun` talks to. You also need
+the `orun` CLI at v2.70.0 or later, `gh` logged in to an
 org where you can create repositories, and a Cloudflare account on the
 Workers Paid plan with an API token that can write Workers, KV, and D1.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sourceplane/orun/main/install.sh | sh
+curl -fsSL https://orun.dev/install.sh | bash
 orun auth login
 ```
 
@@ -115,9 +116,11 @@ you hit them.
 
 ## Contributing
 
-The skill lives in the Orunbase skill registry; its source is
-`skills/software-factory/` in the orun-cloud repository, and the registry,
-`orun skills pull` and the mirror all serve that one copy. If a run fails on
-something the fix table does not cover, open a PR there that adds the row;
-that is how every row got there. Larger changes to the flow
-follow [CONTRIBUTING.md](CONTRIBUTING.md).
+The skill lives in the Orunbase skill registry. The registry, `orun skills
+pull` and the mirror all serve one copy, readable at
+<https://orunbase.com/skills/software-factory/SKILL.md>. If a run fails on
+something the fix table does not cover, tell us what happened and the fix
+that worked, in [GitHub Discussions](https://github.com/sourceplane/orun/discussions)
+or on the [Discord](https://discord.gg/KhgwhKffQ), and we add the row; that
+is how every row got there. Changes to orun itself follow
+[CONTRIBUTING.md](CONTRIBUTING.md).

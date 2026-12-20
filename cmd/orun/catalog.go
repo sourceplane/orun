@@ -109,7 +109,7 @@ and persists a snapshot; the read subcommands inspect what has been persisted.
 
 Subcommands:
   refresh   Resolve the current workspace and persist a catalog snapshot
-  push      Sync the resolved catalog snapshot to Orun Cloud and advance the head
+  push      Sync the resolved catalog snapshot to Orunbase and advance the head
   list      List the components in the selected catalog
   describe  Show the full resolved manifest for one component
   tree      Render the catalog relationship graphs

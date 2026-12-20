@@ -70,8 +70,8 @@ func newIntegrationsCommand() (*cobra.Command, *integrationsDynamicState) {
 	integrationsCmd := &cobra.Command{
 		Use:   "integrations [list | <provider> <resource> …]",
 		Short: "Integration connections, scope templates, and integration-owned secret authoring",
-		Long: `Author integration-bound secrets in the owning integration's namespace
-(saas-secrets-platform SP5). The value is never entered: it is minted from the
+		Long: `Author integration-bound secrets in the owning integration's namespace.
+The value is never entered: it is minted from the
 provider connection — just-in-time at resolve (--mode brokered) or once + on a
 schedule (--mode rotated).
 
@@ -168,7 +168,7 @@ Examples:
 			}
 		},
 	}
-	integrationsCmd.PersistentFlags().StringVar(&secretsBackendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	integrationsCmd.PersistentFlags().StringVar(&secretsBackendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	addWorkspaceSelectorFlags(integrationsCmd.PersistentFlags())
 	integrationsCmd.SetFlagErrorFunc(decorateWorkspaceFlagError)
 	addSecretsScopeFlags(integrationsCmd)

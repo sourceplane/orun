@@ -1,6 +1,6 @@
 # Development and testing workflow
 
-This workflow is for making changes inside an Orun-modeled repository.
+This workflow is for making changes inside an orun-modeled repository.
 
 ## Before editing
 
@@ -115,7 +115,7 @@ Ask for explicit user intent before destructive operations.
 
 ## Runtime environment variables
 
-Steps running under Orun have access to `ORUN_ENV`, a file path for persisting environment variables across steps within a job. This is an alias for `GITHUB_ENV` — both point to the same file. Compositions should prefer `ORUN_ENV` for portability.
+Steps running under orun have access to `ORUN_ENV`, a file path for persisting environment variables across steps within a job. This is an alias for `GITHUB_ENV` — both point to the same file. Compositions should prefer `ORUN_ENV` for portability.
 
 ```bash
 # Persist a variable for subsequent steps

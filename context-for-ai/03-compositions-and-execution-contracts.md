@@ -31,7 +31,7 @@ Source kinds:
 | `archive` | Local packaged `.tgz` archive. |
 | `oci` | Remote OCI-hosted stack or composition package. |
 
-Orun resolves sources into a cache and writes `.orun/compositions.lock.yaml` with the resolved digests. That lock file is evidence for reproducible planning.
+orun resolves sources into a cache and writes `.orun/compositions.lock.yaml` with the resolved digests. That lock file is evidence for reproducible planning.
 
 ## Stack package format
 
