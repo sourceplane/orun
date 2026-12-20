@@ -29,7 +29,7 @@ var agentCmd = &cobra.Command{
 	Long: "Delegate work to a coding agent (Claude Code first, any driver behind the seam).\n" +
 		"Agent types are content-addressed objects sealed from agents/*.md; runs are\n" +
 		"sealed and replayable. Run bare to open the interactive Agent surface (the TUI\n" +
-		"head); --next opens the cockpit v2 Agents surface instead. See\n" +
+		"head); --next opens the TUI v2 Agents surface instead. See\n" +
 		"specs/orun-agents/, specs/orun-agents-live/, and specs/orun-tui-v2/.",
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -316,6 +316,6 @@ func registerAgentCommand(root *cobra.Command) {
 	registerAgentServeCommand(agentCmd)
 	agentCmd.AddCommand(agentReplayCmd)
 	agentCmd.Flags().BoolVar(&agentNext, "next", false,
-		"Open the cockpit v2 Agents surface (same family as: orun tui-next)")
+		"Open the TUI v2 Agents surface (same family as: orun tui-next)")
 	root.AddCommand(agentCmd)
 }

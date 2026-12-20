@@ -51,7 +51,7 @@ func registerSecretsCommand(root *cobra.Command) {
 	secretsCmd := &cobra.Command{
 		Use:   "secrets",
 		Short: "Manage secret values and metadata (write-only; values are never displayed)",
-		Long: `Manage secrets on Orun Cloud: set, import, rotate, revoke, and inspect
+		Long: `Manage secrets on Orunbase: set, import, rotate, revoke, and inspect
 metadata. The surface is write-only — values go up, only metadata comes back.
 
 Scope defaults to the linked project: --env <env> targets an environment rung,
@@ -68,7 +68,7 @@ workspace is --workspace, or "orun workspace use <ws>" once for every command.`,
 			return unknownSecretsSubcommand(cmd, args[0])
 		},
 	}
-	secretsCmd.PersistentFlags().StringVar(&secretsBackendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	secretsCmd.PersistentFlags().StringVar(&secretsBackendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	addWorkspaceSelectorFlags(secretsCmd.PersistentFlags())
 	secretsCmd.SetFlagErrorFunc(decorateWorkspaceFlagError)
 

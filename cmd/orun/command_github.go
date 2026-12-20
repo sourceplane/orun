@@ -73,7 +73,7 @@ var githubRunsCmd = &cobra.Command{
 var githubPullCmd = &cobra.Command{
 	Use:   "pull",
 	Short: "Download and hydrate artifact shards from a workflow run",
-	Long:  "Download all Orun artifact shards from a GitHub Actions workflow run, synthesize the execution, and hydrate it into the local .orun/executions/ layout.",
+	Long:  "Download all orun artifact shards from a GitHub Actions workflow run, synthesize the execution, and hydrate it into the local .orun/executions/ layout.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runGithubPull()
 	},

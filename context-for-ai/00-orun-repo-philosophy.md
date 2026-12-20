@@ -1,6 +1,6 @@
-# Orun repo philosophy
+# orun repo philosophy
 
-An Orun repo is a component-native desired-state repository. It uses a small set of declarative documents to describe what exists, which environments it participates in, what contract it satisfies, and which dependencies constrain execution.
+An orun repo is a component-native desired-state repository. It uses a small set of declarative documents to describe what exists, which environments it participates in, what contract it satisfies, and which dependencies constrain execution.
 
 The repo is not organized around "whatever script happens to run in CI". It is organized around typed components and reusable composition contracts.
 
@@ -19,7 +19,7 @@ The repo is not organized around "whatever script happens to run in CI". It is o
 
 ## Separation of concerns
 
-Orun deliberately separates three layers:
+orun deliberately separates three layers:
 
 | Layer | Owns | Should not own |
 | --- | --- | --- |
@@ -92,5 +92,5 @@ Runtime `env` has its own merge chain: root intent `env`, environment `env`, com
 - Do not hardcode values that belong in defaults, environment config, component parameters, or profiles.
 - Prefer adding typed parameters and composition support over one-off shell.
 - Always validate and inspect the DAG after changes.
-- Explain changes in Orun terms: intent, component, composition, profile, dependency, plan.
+- Explain changes in orun terms: intent, component, composition, profile, dependency, plan.
 

@@ -1,6 +1,6 @@
 # AI agent operating rules
 
-Use these rules as the working checklist for any AI agent editing an Orun-modeled repository.
+Use these rules as the working checklist for any AI agent editing an orun-modeled repository.
 
 ## Start with the model
 
@@ -33,7 +33,7 @@ Before editing, identify:
 
 Do not:
 
-- Add a standalone CI script that bypasses Orun for behavior that should be planned.
+- Add a standalone CI script that bypasses orun for behavior that should be planned.
 - Hide environment branching inside shell when a profile or environment default would make it explicit.
 - Copy job steps into multiple components.
 - Add a component input that the schema does not allow.
@@ -49,7 +49,7 @@ When summarizing changes, include:
 - Which intent/component/composition layer changed.
 - Which component types and profiles are affected.
 - Whether dependencies or environments changed.
-- Which Orun commands were run.
+- Which orun commands were run.
 - What changed in the rendered DAG or why the DAG is unchanged.
 
 Example:

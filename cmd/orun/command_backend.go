@@ -33,7 +33,7 @@ const (
 var (
 	backendCmd = &cobra.Command{
 		Use:   "backend",
-		Short: "Provision and manage a self-hosted Orun backend on Cloudflare",
+		Short: "Provision and manage a self-hosted orun backend on Cloudflare",
 	}
 
 	// shared flags
@@ -75,8 +75,8 @@ func registerBackendCommand(root *cobra.Command) {
 
 	initCmd := &cobra.Command{
 		Use:   "init",
-		Short: "Provision a self-hosted Orun backend on Cloudflare",
-		Long: `Provision the Orun backend on your Cloudflare account.
+		Short: "Provision a self-hosted orun backend on Cloudflare",
+		Long: `Provision the orun backend on your Cloudflare account.
 
 Creates (or reuses) a D1 database, R2 bucket, Cloudflare Worker, catalog queue,
 DLQ, queue consumer, and cron trigger. Applies database migrations, configures
@@ -101,14 +101,14 @@ set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET and re-run init to finish auth set
 	initCmd.Flags().StringVar(&initDashboardURL, "dashboard-url", "", "Dashboard URL (ORUN_DASHBOARD_URL; optional)")
 	initCmd.Flags().StringVar(&initGitHubClientID, "github-client-id", "", "GitHub OAuth app client ID")
 	initCmd.Flags().StringVar(&initGitHubClientSecret, "github-client-secret", "", "GitHub OAuth app client secret (not stored in config)")
-	initCmd.Flags().StringVar(&initSessionSecret, "session-secret", "", "Orun session HMAC secret (generated securely if absent)")
+	initCmd.Flags().StringVar(&initSessionSecret, "session-secret", "", "orun session HMAC secret (generated securely if absent)")
 	initCmd.Flags().BoolVar(&initDryRun, "dry-run", false, "Print planned actions without touching Cloudflare")
 	initCmd.Flags().BoolVar(&initJSON, "json", false, "Output machine-readable JSON")
 	backendCmd.AddCommand(initCmd)
 
 	statusCmd := &cobra.Command{
 		Use:   "status",
-		Short: "Check Orun backend resource readiness",
+		Short: "Check orun backend resource readiness",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runBackendStatus(cmd.Context())
 		},
@@ -119,8 +119,8 @@ set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET and re-run init to finish auth set
 
 	destroyCmd := &cobra.Command{
 		Use:   "destroy",
-		Short: "Remove Orun backend resources from Cloudflare (DESTRUCTIVE)",
-		Long: `Remove all Orun backend resources managed by orun backend init.
+		Short: "Remove orun backend resources from Cloudflare (DESTRUCTIVE)",
+		Long: `Remove all orun backend resources managed by orun backend init.
 
 This will permanently delete the Cloudflare Worker script, D1 database, R2 bucket,
 catalog queue, DLQ, consumer, and cron schedule. D1 and R2 data cannot be recovered.

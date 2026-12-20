@@ -64,7 +64,7 @@ One stdio JSON-RPC loop composes two tool planes:
             into the branch name and the body's manifest, which the cloud's
             orun/compliance check then verifies. Mounted when the serve runs
             inside a repository checkout.
-  platform  %d tools over the Orun Cloud public API — %d reads (catalog,
+  platform  %d tools over the Orunbase public API — %d reads (catalog,
             runs and logs, audit, events, access, usage, billing, config,
             webhooks) + %d writes (project/environment create, flag set,
             webhook create/replay, member invite; per-attempt

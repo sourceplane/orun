@@ -63,8 +63,8 @@ func TestTuiCommand_HelpDoesNotLaunch(t *testing.T) {
 	if err := cmd.Help(); err != nil {
 		t.Fatalf("help: %v", err)
 	}
-	if !strings.Contains(buf.String(), "Orun Cockpit") {
-		t.Errorf("help missing Orun Cockpit description; got:\n%s", buf.String())
+	if !strings.Contains(buf.String(), "interactive orun TUI") {
+		t.Errorf("help missing orun TUI description; got:\n%s", buf.String())
 	}
 	if !strings.Contains(buf.String(), "remote-state") {
 		t.Errorf("help missing --remote-state flag")

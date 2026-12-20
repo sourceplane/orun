@@ -42,7 +42,7 @@ func registerRunInitCommand(parent *cobra.Command) {
 	runInitCmd.Flags().StringVarP(&runPlanRef, "plan", "p", "", "Plan reference: file path, name, or checksum prefix")
 	runInitCmd.Flags().StringVar(&runExecID, "exec-id", "", "Execution ID the lanes will pass to 'orun run --job' (or set ORUN_EXEC_ID)")
 	runInitCmd.Flags().StringVarP(&runEnv, "env", "e", "", "Environment the run is for (single environment, optional)")
-	runInitCmd.Flags().BoolVar(&runRemoteState, "remote-state", false, "Use the Orun Cloud backend (sets ORUN_REMOTE_STATE=true)")
+	runInitCmd.Flags().BoolVar(&runRemoteState, "remote-state", false, "Use Orunbase for remote run state (sets ORUN_REMOTE_STATE=true)")
 	runInitCmd.Flags().StringVar(&runBackendURL, "backend-url", "", "Backend URL for remote state (or set ORUN_BACKEND_URL)")
 	runInitCmd.Flags().StringVar(&runOrg, "workspace", "", "Workspace scope for remote state (overrides the linked workspace; or set ORUN_WORKSPACE)")
 	runInitCmd.Flags().StringVar(&runOrg, "org", "", "Alias of --workspace (legacy spelling; or set ORUN_ORG)")

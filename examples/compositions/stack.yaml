@@ -1,10 +1,10 @@
 apiVersion: orun.io/v1
 kind: Stack
 metadata:
-  name: sumo-ops-orun-platform-stack
-  title: Sumo Ops Platform Orun Stack
+  name: acme-platform-stack
+  title: Acme Platform Stack
   version: 0.10.0
-  description: Packaged compositions for the Sumo Ops Platform Orun repository.
+  description: Packaged compositions for the Acme platform.
   owner: sourceplane
   tags:
     - terraform
@@ -15,5 +15,5 @@ metadata:
 registry:
   host: ghcr.io
   namespace: sourceplane
-  repository: sumo-ops-platform-orun-stack
+  repository: acme-platform-stack
   visibility: public

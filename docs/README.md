@@ -3,9 +3,7 @@
 This directory holds long-form architecture and design documents for people
 working **on** orun. User-facing documentation (concepts, guides, the CLI
 reference, release notes) lives on the documentation site,
-[orun.dev/docs](https://orun.dev/docs/), whose source is in
-[sourceplane/orun-website](https://github.com/sourceplane/orun-website)
-(`apps/web/content/docs/`).
+[orun.dev/docs](https://orun.dev/docs/).
 
 | Document | What it covers |
 |---|---|

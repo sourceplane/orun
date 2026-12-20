@@ -1,10 +1,10 @@
 # Intent and component model
 
-This page explains how to reason about `intent.yaml` and `component.yaml` files in Orun-modeled repositories.
+This page explains how to reason about `intent.yaml` and `component.yaml` files in orun-modeled repositories.
 
 ## `intent.yaml`
 
-`intent.yaml` is the repo-level control plane. It defines the planning universe.
+`intent.yaml` is the repo's declared desired state. It defines the planning universe.
 
 Common fields:
 
@@ -93,7 +93,7 @@ Key fields:
 
 ## Environment selection
 
-Orun selects component instances per environment.
+orun selects component instances per environment.
 
 Selection rules:
 
@@ -150,7 +150,7 @@ The `ORUN_` prefix is reserved for runtime-injected variables. Do not define use
 
 Groups, environments, and execution profiles can declare a `policies` map. orun collects it onto each component instance, but the planner and runner do not enforce it yet. Treat a declared policy as the platform team's stated intent anyway: if a change seems to conflict with one, stop and explain the conflict rather than working around it.
 
-The guardrails orun does enforce are the composition's schema, the profiles a composition offers, profile and dependency rules, secret references, source digest pins, and task-contract `affects`. See the docs page on standards (`website/docs/concepts/standards.md`).
+The guardrails orun does enforce are the composition's schema, the profiles a composition offers, profile and dependency rules, secret references, source digest pins, and task-contract `affects`. See the docs page on [standards](https://orun.dev/docs/concepts/standards/).
 
 ## Dependencies
 
@@ -164,7 +164,7 @@ dependsOn:
     scope: cross-environment
 ```
 
-When `environment` is omitted, Orun resolves the dependency to the same environment as the current component instance.
+When `environment` is omitted, orun resolves the dependency to the same environment as the current component instance.
 
 Dependencies become job-level edges in the plan. Inspect them with:
 

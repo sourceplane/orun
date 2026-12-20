@@ -39,8 +39,8 @@ var (
 func registerCatalogPushCommand(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:   "push",
-		Short: "Sync the resolved catalog snapshot to Orun Cloud and advance the head",
-		Long: `Sync the resolved catalog snapshot to Orun Cloud and advance the head.
+		Short: "Sync the resolved catalog snapshot to Orunbase and advance the head",
+		Long: `Sync the resolved catalog snapshot to Orunbase and advance the head.
 
 Uploads the snapshot's object closure (only the blobs the server is missing) and
 advances the catalog head to it, recording the source git commit. The org-global
@@ -53,7 +53,7 @@ named environment head instead of the project-wide head.`,
 			return runCatalogPush()
 		},
 	}
-	cmd.Flags().StringVar(&catalogPushBackendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	cmd.Flags().StringVar(&catalogPushBackendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	cmd.Flags().StringVar(&catalogPushOrg, "workspace", "", "Workspace slug/id (overrides the cached link)")
 	cmd.Flags().StringVar(&catalogPushOrg, "org", "", "Alias of --workspace (legacy spelling)")
 	cmd.Flags().StringVar(&catalogPushProject, "project", "", "Project id/slug (overrides the cached link)")

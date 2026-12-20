@@ -53,7 +53,7 @@ expiry (no secrets printed), the workspace resolution chain
 (--workspace > ORUN_WORKSPACE/ORUN_ORG > intent.yaml > repo link), and
 backend sanity (one platform route and one work route probed with the
 resolved credential — a 404 on a platform route means the backend URL is
-not an Orun Cloud API endpoint). Ends with the exact absolute-path
+not an Orunbase API endpoint). Ends with the exact absolute-path
 registration line to paste into your MCP client. Exits non-zero when any
 check fails. Read-only: GET probes only.`,
 		Args: cobra.NoArgs,
@@ -62,7 +62,7 @@ check fails. Read-only: GET probes only.`,
 		},
 	}
 	cmd.Flags().StringVar(&workspace, "workspace", "", "target workspace (org id or slug; defaults to the resolution chain)")
-	cmd.Flags().StringVar(&backendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	cmd.Flags().StringVar(&backendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	parent.AddCommand(cmd)
 }
 

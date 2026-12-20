@@ -1,12 +1,12 @@
 # Repo analysis playbook
 
-Use this playbook when an AI agent enters an application or platform repo that uses Orun concepts. The goal is to build an accurate model before editing.
+Use this playbook when an AI agent enters an application or platform repo that uses orun concepts. The goal is to build an accurate model before editing.
 
 ## First pass
 
 Inspect these files and directories first:
 
-| Path or pattern | Purpose | Orun relevance |
+| Path or pattern | Purpose | orun relevance |
 | --- | --- | --- |
 | `intent.yaml`, `intent.yml` | Repo-level desired state | Primary planning boundary |
 | `component.yaml`, `component.yml` | Component declarations | Discovered ownership units |
@@ -15,7 +15,7 @@ Inspect these files and directories first:
 | `compositions/`, `stacks/`, `platform/` | Composition packages | Execution contracts and schemas |
 | `stack.yaml` | Stack package manifest | Composition package metadata and registry target |
 | `.github/workflows/` | CI entrypoints | Look for `orun plan`, `orun run`, and trigger payload usage |
-| `README.md`, `docs/` (user docs: sourceplane/orun-website, `apps/web/content/docs/`) | Human documentation | Must stay aligned with component model |
+| `README.md`, `docs/` (orun's own user docs live at orun.dev/docs) | Human documentation | Must stay aligned with component model |
 | `services/`, `apps/`, `packages/`, `infra/`, `charts/`, `deploy/`, `website/` | Common component roots | Often contain discovered component manifests |
 
 Do not assume the names above are exhaustive. The actual source of truth is `intent.discovery.roots`.
@@ -44,9 +44,9 @@ If a command fails because dependencies or credentials are missing, keep going w
 
 Create a table like this in your notes before editing:
 
-| Path | Purpose | Orun relevance | Safe to edit? | Notes |
+| Path | Purpose | orun relevance | Safe to edit? | Notes |
 | --- | --- | --- | --- | --- |
-| `intent.yaml` | Repo control plane | Environments, compositions, discovery, automation | Yes, carefully | Changes affect the whole plan |
+| `intent.yaml` | The repo's declared desired state | Environments, compositions, discovery, automation | Yes, carefully | Changes affect the whole plan |
 | `apps/api/component.yaml` | API component | Typed component declaration | Yes | Validate against its composition schema |
 | `compositions/terraform/` | Terraform contract | Schema, job template, profiles | Yes, high impact | Affects every `terraform` component |
 | `.orun/` | Generated state/cache | Lock files, plans, executions | Usually no | Do not edit generated plans as source |
@@ -63,7 +63,7 @@ Identify:
 - Components, their paths, types, domains, subscriptions, labels, parameters, and dependencies.
 - Component types and the compositions they bind to.
 - Profiles used by each component/environment subscription.
-- Trigger bindings and CI workflows that call Orun.
+- Trigger bindings and CI workflows that call orun.
 - Existing plan examples and whether they are generated artifacts or docs fixtures.
 
 ## Component inventory table

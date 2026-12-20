@@ -304,7 +304,7 @@ func registerMcpServeCommand(parent *cobra.Command, counts mcpRosterCounts) {
 		},
 	}
 	cmd.Flags().StringVar(&workspace, "workspace", "", "target workspace (org id or slug; defaults to the linked repo's)")
-	cmd.Flags().StringVar(&backendURL, "backend-url", "", "Backend URL (Orun Cloud or self-hosted)")
+	cmd.Flags().StringVar(&backendURL, "backend-url", "", "Backend URL (Orunbase or self-hosted)")
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, fmt.Sprintf("serve only the platform plane's read tools (drops the %d platform writes; the pen writes by definition and is unaffected)", counts.platformWrites))
 	cmd.Flags().BoolVar(&verbose, "verbose", false, "print a multi-line startup summary to stderr (planes mounted and why, auth source, token expiry, workspace source, backend URL)")
 	parent.AddCommand(cmd)
