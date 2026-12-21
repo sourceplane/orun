@@ -104,7 +104,7 @@ func runCatalogAffected(cmd *cobra.Command, _ []string) error {
 		return exitErr(6, "catalog has no impact index; run 'orun catalog refresh'")
 	}
 
-	opts := git.ChangeOptions{Base: baseBranch, Head: headRef, Files: changedFiles}
+	opts := git.ChangeOptions{Base: baseBranch, Head: headRef, Files: changedFiles, Dir: storeDir()}
 	if verr := git.ValidateOptions(opts); verr != nil {
 		return exitErr(1, "invalid change options: %w", verr)
 	}

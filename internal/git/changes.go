@@ -27,6 +27,11 @@ type ChangeOptions struct {
 	Files       []string
 	Uncommitted bool
 	Untracked   bool
+	// Dir is the directory git runs in, and the one the returned paths are
+	// relative to. Component paths are relative to the intent's directory, so a
+	// caller that matches against them sets it to that directory. Empty is the
+	// process's own directory. It does not rewrite Files.
+	Dir string
 }
 
 // NewChangeDetector creates a new change detector
@@ -50,11 +55,11 @@ func (cd *ChangeDetector) GetChangedFiles() ([]string, error) {
 	}
 
 	if options.Uncommitted {
-		return normalizeFiles(getUncommittedFiles()), nil
+		return normalizeFiles(getUncommittedFiles(options.Dir)), nil
 	}
 
 	if options.Untracked {
-		return normalizeFiles(getUntrackedFiles()), nil
+		return normalizeFiles(getUntrackedFiles(options.Dir)), nil
 	}
 
 	base := options.Base
@@ -65,36 +70,36 @@ func (cd *ChangeDetector) GetChangedFiles() ([]string, error) {
 	}
 
 	if base != "" && head != "" {
-		return normalizeFiles(getFilesUsingBaseAndHead(base, head)), nil
+		return normalizeFiles(getFilesUsingBaseAndHead(options.Dir, base, head)), nil
 	}
 
 	if base != "" {
-		files := append([]string{}, getFilesUsingBaseAndHead(base, "HEAD")...)
-		files = append(files, getUncommittedFiles()...)
-		files = append(files, getUntrackedFiles()...)
+		files := append([]string{}, getFilesUsingBaseAndHead(options.Dir, base, "HEAD")...)
+		files = append(files, getUncommittedFiles(options.Dir)...)
+		files = append(files, getUntrackedFiles(options.Dir)...)
 		return normalizeFiles(files), nil
 	}
 
 	return []string{}, nil
 }
 
-func getUncommittedFiles() []string {
-	unstaged := parseGitOutput("diff", "--name-only", "--no-renames", "--relative", "HEAD", ".")
-	staged := parseGitOutput("diff", "--cached", "--name-only", "--no-renames", "--relative")
+func getUncommittedFiles(dir string) []string {
+	unstaged := parseGitOutput(dir, "diff", "--name-only", "--no-renames", "--relative", "HEAD", ".")
+	staged := parseGitOutput(dir, "diff", "--cached", "--name-only", "--no-renames", "--relative")
 	return append(unstaged, staged...)
 }
 
-func getUntrackedFiles() []string {
-	return parseGitOutput("ls-files", "--others", "--exclude-standard")
+func getUntrackedFiles(dir string) []string {
+	return parseGitOutput(dir, "ls-files", "--others", "--exclude-standard")
 }
 
-func getMergeBase(base string, head string) string {
-	mergeBase := strings.TrimSpace(runGitOutput("merge-base", base, head))
+func getMergeBase(dir string, base string, head string) string {
+	mergeBase := strings.TrimSpace(runGitOutput(dir, "merge-base", base, head))
 	if mergeBase != "" {
 		return mergeBase
 	}
 
-	forkPoint := strings.TrimSpace(runGitOutput("merge-base", "--fork-point", base, head))
+	forkPoint := strings.TrimSpace(runGitOutput(dir, "merge-base", "--fork-point", base, head))
 	if forkPoint != "" {
 		return forkPoint
 	}
@@ -102,11 +107,11 @@ func getMergeBase(base string, head string) string {
 	// Try origin/base as a fallback in CI where local branch is unavailable.
 	if !strings.HasPrefix(base, "origin/") {
 		originBase := "origin/" + base
-		mergeBase = strings.TrimSpace(runGitOutput("merge-base", originBase, head))
+		mergeBase = strings.TrimSpace(runGitOutput(dir, "merge-base", originBase, head))
 		if mergeBase != "" {
 			return mergeBase
 		}
-		forkPoint = strings.TrimSpace(runGitOutput("merge-base", "--fork-point", originBase, head))
+		forkPoint = strings.TrimSpace(runGitOutput(dir, "merge-base", "--fork-point", originBase, head))
 		if forkPoint != "" {
 			return forkPoint
 		}
@@ -115,16 +120,16 @@ func getMergeBase(base string, head string) string {
 	return base
 }
 
-func getFilesUsingBaseAndHead(base string, head string) []string {
-	resolvedBase := getMergeBase(base, head)
+func getFilesUsingBaseAndHead(dir string, base string, head string) []string {
+	resolvedBase := getMergeBase(dir, base, head)
 	if resolvedBase == "" {
 		resolvedBase = base
 	}
-	return parseGitOutput("diff", "--name-only", "--no-renames", "--relative", resolvedBase, head)
+	return parseGitOutput(dir, "diff", "--name-only", "--no-renames", "--relative", resolvedBase, head)
 }
 
-func parseGitOutput(args ...string) []string {
-	output := runGitOutput(args...)
+func parseGitOutput(dir string, args ...string) []string {
+	output := runGitOutput(dir, args...)
 	if strings.TrimSpace(output) == "" {
 		return []string{}
 	}
@@ -141,8 +146,9 @@ func parseGitOutput(args ...string) []string {
 	return result
 }
 
-func runGitOutput(args ...string) string {
+func runGitOutput(dir string, args ...string) string {
 	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
 	output, err := cmd.Output()
 	if err != nil {
 		return ""

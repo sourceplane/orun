@@ -1205,6 +1205,7 @@ func buildChangeOptions() (git.ChangeOptions, error) {
 		Files:       changedFiles,
 		Uncommitted: uncommitted,
 		Untracked:   untracked,
+		Dir:         storeDir(),
 	}
 
 	if err := git.ValidateOptions(options); err != nil {

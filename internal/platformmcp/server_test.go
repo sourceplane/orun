@@ -24,6 +24,8 @@ type fakeAPI struct {
 	pages []*remotestate.PlatformPage
 	doc   []byte
 	err   error
+	// profileErr fails GetAuthProfile alone: the CLI's token is not a session.
+	profileErr error
 	// tasks holds the task-plane fixtures (tasks_test.go); nil = empty plane.
 	tasks *taskFixtures
 }
@@ -50,7 +52,14 @@ func (f *fakeAPI) rec(format string, args ...interface{}) (*remotestate.Platform
 }
 
 func (f *fakeAPI) GetAuthProfile(context.Context) (*remotestate.PlatformPage, error) {
-	return f.rec("GetAuthProfile")
+	page, err := f.rec("GetAuthProfile")
+	if f.profileErr != nil {
+		return nil, f.profileErr
+	}
+	return page, err
+}
+func (f *fakeAPI) GetIdentityMe(context.Context) (*remotestate.PlatformPage, error) {
+	return f.rec("GetIdentityMe")
 }
 func (f *fakeAPI) ListOrganizations(context.Context) (*remotestate.PlatformPage, error) {
 	return f.rec("ListOrganizations")
@@ -229,7 +238,7 @@ func TestPerToolHappyPath(t *testing.T) {
 		wantCalls   []string
 		summaryFrag string
 	}{
-		{"whoami", `{}`, []string{"GetAuthProfile", "ListOrganizations"}, "authenticated actor"},
+		{"whoami", `{}`, []string{"ListOrganizations", "GetAuthProfile"}, "authenticated actor"},
 		{"workspaces_list", `{}`, []string{"ListOrganizations"}, "workspaces"},
 		{"projects_list", `{"workspace":"ws_1"}`, []string{"ListProjects org=ws_1 project="}, "projects in ws_1"},
 		{"projects_list", `{"workspace":"ws_1","project":"prj_a"}`,
@@ -362,6 +371,25 @@ func TestCursorPassthrough(t *testing.T) {
 	callTool(t, p, "catalog_search", `{"workspace":"ws_1","cursor":"abc|123"}`)
 	if api.calls[0] != "ListCatalogEntities org=ws_1 kind= q= cursor=abc|123 limit=0" {
 		t.Fatalf("cursor arg not forwarded: %v", api.calls)
+	}
+}
+
+// TestWhoamiFallsBackToIdentity: `orun auth login` mints a token the profile
+// route refuses, so whoami must answer from the identity read instead.
+func TestWhoamiFallsBackToIdentity(t *testing.T) {
+	api := &fakeAPI{
+		page:       page(`{"subjectId":"usr_1","displayName":"Ada"}`, ""),
+		profileErr: &remotestate.APIError{Code: "unauthenticated", Message: "Invalid token format", Status: 401},
+	}
+	text, isErr := callTool(t, &Provider{API: api}, "whoami", `{}`)
+	if isErr {
+		t.Fatalf("whoami errored: %s", text)
+	}
+	if got := strings.Join(api.calls, ","); got != "ListOrganizations,GetAuthProfile,GetIdentityMe" {
+		t.Fatalf("calls = %s", got)
+	}
+	if !strings.Contains(text, "usr_1") {
+		t.Fatalf("identity missing from %q", text)
 	}
 }
 
