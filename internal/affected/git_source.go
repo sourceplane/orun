@@ -45,10 +45,10 @@ func (g GitChangeSource) ChangedPaths(ctx context.Context) ([]string, IntentChan
 			if head == "" {
 				head = "HEAD"
 			}
-			if b, e := git.GetFileAtRef(base, normIntent); e == nil {
+			if b, e := git.GetFileAtRef(g.Options.Dir, base, normIntent); e == nil {
 				ic.Base = b
 			}
-			if h, e := git.GetFileAtRef(head, normIntent); e == nil {
+			if h, e := git.GetFileAtRef(g.Options.Dir, head, normIntent); e == nil {
 				ic.Head = h
 			}
 		}

@@ -35,6 +35,7 @@ func TestPlatformReadPaths(t *testing.T) {
 		want string
 	}{
 		{"GetAuthProfile", func() (*remotestate.PlatformPage, error) { return c.GetAuthProfile(ctx) }, "/v1/auth/profile"},
+		{"GetIdentityMe", func() (*remotestate.PlatformPage, error) { return c.GetIdentityMe(ctx) }, "/v1/identity/me"},
 		{"ListOrganizations", func() (*remotestate.PlatformPage, error) { return c.ListOrganizations(ctx) }, "/v1/organizations"},
 		{"ListProjects", func() (*remotestate.PlatformPage, error) { return c.ListProjects(ctx, "ws_1", "prj_a") },
 			"/v1/organizations/ws_1/projects?project=prj_a"},

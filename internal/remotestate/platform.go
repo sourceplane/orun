@@ -32,6 +32,7 @@ import (
 // catalog_get_entity emulates over the entity list, client-side exact match.
 //
 //	GET /v1/auth/profile                                              → GetAuthProfile
+//	GET /v1/identity/me                                               → GetIdentityMe
 //	GET /v1/organizations                                             → ListOrganizations
 //	GET /v1/organizations/{org}/projects[?project=]                   → ListProjects
 //	GET /v1/organizations/{org}/projects/{prj}/environments           → ListProjectEnvironments
@@ -216,6 +217,12 @@ func (c *Client) GetAuthProfile(ctx context.Context) (*PlatformPage, error) {
 	return c.platformGet(ctx, "/v1/auth/profile")
 }
 
+// GetIdentityMe calls GET /v1/identity/me — the caller's subject id and display
+// name, for any credential. The profile above answers only to a browser session.
+func (c *Client) GetIdentityMe(ctx context.Context) (*PlatformPage, error) {
+	return c.platformGet(ctx, "/v1/identity/me")
+}
+
 // ListOrganizations calls GET /v1/organizations — the workspaces the caller
 // is a member of.
 func (c *Client) ListOrganizations(ctx context.Context) (*PlatformPage, error) {
@@ -380,8 +387,8 @@ func (c *Client) ListOrgTeams(ctx context.Context, org string) (*PlatformPage, e
 func (c *Client) GetUsageSummary(ctx context.Context, org string, opts UsageQuery) (*PlatformPage, error) {
 	q := url.Values{}
 	setQ(q, "metric", opts.Metric)
-	setQ(q, "project", opts.Project)
-	setQ(q, "environment", opts.Environment)
+	setQ(q, "projectId", opts.Project)
+	setQ(q, "environmentId", opts.Environment)
 	setQ(q, "startTime", opts.StartTime)
 	setQ(q, "endTime", opts.EndTime)
 	setQ(q, "bucketType", opts.BucketType)
@@ -392,8 +399,8 @@ func (c *Client) GetUsageSummary(ctx context.Context, org string, opts UsageQuer
 func (c *Client) CheckQuota(ctx context.Context, org string, opts QuotaQuery) (*PlatformPage, error) {
 	q := url.Values{}
 	setQ(q, "metric", opts.Metric)
-	setQ(q, "project", opts.Project)
-	setQ(q, "environment", opts.Environment)
+	setQ(q, "projectId", opts.Project)
+	setQ(q, "environmentId", opts.Environment)
 	setQ(q, "resourceId", opts.ResourceID)
 	return c.platformGet(ctx, orgPath(org, "/quotas/check")+encodeQ(q))
 }

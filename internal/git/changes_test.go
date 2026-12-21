@@ -459,3 +459,35 @@ func TestGetChangedFilesUnderPath(t *testing.T) {
 		t.Errorf("expected empty, got %v", files)
 	}
 }
+
+// A component path is relative to the intent's directory, so a repository whose
+// intent lives in a subfolder must get the same answer whichever directory the
+// command was run from.
+func TestGetChangedFiles_DirIsIndependentOfWorkingDirectory(t *testing.T) {
+	root := t.TempDir()
+	initRepo(t, root)
+	writeTestFile(t, filepath.Join(root, "sub", "intent.yaml"), "a: 1\n")
+	writeTestFile(t, filepath.Join(root, "sub", "app", "a.txt"), "a")
+	writeTestFile(t, filepath.Join(root, "other.txt"), "o")
+	run(t, root, "git", "add", "-A")
+	run(t, root, "git", "commit", "-m", "base")
+	run(t, root, "git", "checkout", "-b", "feature")
+	writeTestFile(t, filepath.Join(root, "sub", "app", "a.txt"), "b")
+	run(t, root, "git", "commit", "-am", "change")
+	writeTestFile(t, filepath.Join(root, "sub", "app", "new.txt"), "n")
+	writeTestFile(t, filepath.Join(root, "other.txt"), "changed outside the intent's folder")
+
+	for _, cwd := range []string{root, filepath.Join(root, "sub"), filepath.Join(root, "sub", "app")} {
+		chdir(t, cwd)
+		files, err := NewChangeDetectorWithOptions(ChangeOptions{Base: "main", Dir: filepath.Join(root, "sub")}).GetChangedFiles()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(files) != 2 || files[0] != "app/a.txt" || files[1] != "app/new.txt" {
+			t.Errorf("from %s: files = %v, want [app/a.txt app/new.txt]", cwd, files)
+		}
+		if b, err := GetFileAtRef(filepath.Join(root, "sub"), "main", "intent.yaml"); err != nil || string(b) != "a: 1\n" {
+			t.Errorf("from %s: GetFileAtRef = %q, %v", cwd, b, err)
+		}
+	}
+}

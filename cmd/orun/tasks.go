@@ -775,7 +775,7 @@ func detectChangedComponents(ctx context.Context, baseRef, headRef string) ([]st
 	if view.Ownership == nil {
 		return nil, exitErr(6, "catalog has no impact index; run 'orun catalog refresh'")
 	}
-	opts := git.ChangeOptions{Base: baseRef, Head: headRef}
+	opts := git.ChangeOptions{Base: baseRef, Head: headRef, Dir: storeDir()}
 	if verr := git.ValidateOptions(opts); verr != nil {
 		return nil, exitErr(1, "invalid change options: %w", verr)
 	}

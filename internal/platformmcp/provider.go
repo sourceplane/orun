@@ -16,6 +16,7 @@ import (
 // bearer, so RBAC, rate limits, audit, and metering apply unchanged).
 type PlatformAPI interface {
 	GetAuthProfile(ctx context.Context) (*remotestate.PlatformPage, error)
+	GetIdentityMe(ctx context.Context) (*remotestate.PlatformPage, error)
 	ListOrganizations(ctx context.Context) (*remotestate.PlatformPage, error)
 	ListProjects(ctx context.Context, org, project string) (*remotestate.PlatformPage, error)
 	ListProjectEnvironments(ctx context.Context, org, project string) (*remotestate.PlatformPage, error)
@@ -292,13 +293,22 @@ func (p *Provider) call(ctx context.Context, name string, a argmap) (string, err
 	ws := a.str("workspace")
 	switch name {
 	case "whoami":
-		profile, err := p.API.GetAuthProfile(ctx)
-		if err != nil {
-			return "", err
-		}
+		// The workspace list takes the same credential as every other tool, so
+		// a real auth failure surfaces here.
 		orgs, err := p.API.ListOrganizations(ctx)
 		if err != nil {
 			return "", err
+		}
+		// The profile answers only to a browser session, and `orun auth login`
+		// does not mint one. Fall back to the identity read, which answers any
+		// credential with a subject id and display name. Both are best-effort:
+		// the list above already proved the credential, so a failure here
+		// leaves the actor null instead of failing the orientation call.
+		profile, err := p.API.GetAuthProfile(ctx)
+		if err != nil {
+			if profile, err = p.API.GetIdentityMe(ctx); err != nil {
+				profile = &remotestate.PlatformPage{Data: json.RawMessage("null")}
+			}
 		}
 		return emit("authenticated actor and workspace memberships",
 			map[string]interface{}{"actor": profile.Data, "workspaces": orgs.Data})

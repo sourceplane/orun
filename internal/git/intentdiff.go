@@ -105,10 +105,12 @@ func DiffIntent(baseYAML, headYAML []byte) IntentDiffResult {
 	}
 }
 
-// GetFileAtRef returns file contents at a given git ref.
-func GetFileAtRef(ref, path string) ([]byte, error) {
-	target := ref + ":" + path
+// GetFileAtRef returns file contents at a given git ref. path is relative to
+// dir (the process's own directory when empty), not to the repository root.
+func GetFileAtRef(dir, ref, path string) ([]byte, error) {
+	target := ref + ":./" + path
 	cmd := exec.Command("git", "show", target)
+	cmd.Dir = dir
 	output, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("git show %s: %w", target, err)
