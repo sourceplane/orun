@@ -18,7 +18,7 @@ func linkServer(t *testing.T, proof string, create http.HandlerFunc) *httptest.S
 		switch {
 		case r.URL.Path == "/v1/cli/links/resolve":
 			linkData(w, 200, cliauth.ResolveLinksResponse{Links: []cliauth.WorkspaceLink{
-				{ID: "wsl_1", OrgID: "org_a", OrgSlug: "acme", ProjectSlug: "platform", RemoteURL: "github.com/acme/platform", Proof: proof},
+				{ID: "wsl_1", OrgID: "org_a", OrgSlug: "acme", ProjectID: "prj_1", ProjectSlug: "platform", RemoteURL: "github.com/acme/platform", Proof: proof},
 			}})
 		case r.URL.Path == "/v1/organizations/org_a/cli/links" && r.Method == http.MethodPost:
 			create(w, r)
@@ -30,50 +30,63 @@ func linkServer(t *testing.T, proof string, create http.HandlerFunc) *httptest.S
 	return srv
 }
 
-func TestResolveOrCreateLink_AsksAgainForAnUnconfirmedLink(t *testing.T) {
+func TestConfirmLink(t *testing.T) {
+	answer := func(link cliauth.WorkspaceLink) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			linkData(w, 200, map[string]interface{}{"link": link})
+		}
+	}
 	for _, tc := range []struct {
-		name, proof, org, want string
-		asks                   int
-		create                 http.HandlerFunc
+		name, proof, want string
+		asks              int
+		refused           string
+		create            http.HandlerFunc
 	}{
-		{"confirmed since", "unproven", "", "github_app", 1, func(w http.ResponseWriter, _ *http.Request) {
-			linkData(w, 200, map[string]interface{}{"link": cliauth.WorkspaceLink{OrgID: "org_a", OrgSlug: "acme", Proof: "github_app"}})
-		}},
-		{"confirmed since, workspace named", "unproven", "acme", "github_app", 1, func(w http.ResponseWriter, _ *http.Request) {
-			linkData(w, 200, map[string]interface{}{"link": cliauth.WorkspaceLink{OrgID: "org_a", OrgSlug: "acme", Proof: "github_app"}})
-		}},
-		{"refused: the link that is there still works", "unproven", "", "unproven", 1, func(w http.ResponseWriter, _ *http.Request) {
+		{"confirmed since", "unproven", "github_app", 1, "", answer(cliauth.WorkspaceLink{OrgID: "org_a", ProjectID: "prj_1", Proof: "github_app"})},
+		{"an answer about another project", "unproven", "unproven", 1, "", answer(cliauth.WorkspaceLink{OrgID: "org_a", ProjectID: "prj_old", Proof: "github_app"})},
+		{"refused: the link that is there still works", "unproven", "unproven", 1, "another workspace", func(w http.ResponseWriter, _ *http.Request) {
 			linkErr(w, 409, "conflict", "taken", map[string]interface{}{"reason": "repository_linked_to_another_workspace"})
 		}},
-		{"confirmed already", "github_app", "", "github_app", 0, nil},
-		{"from before the server asked", "", "", "", 0, nil},
+		{"confirmed already", "github_app", "github_app", 0, "", nil},
+		{"from before the server asked", "", "", 0, "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resetLinkFlags(t)
 			asks := 0
 			srv := linkServer(t, tc.proof, func(w http.ResponseWriter, r *http.Request) {
 				asks++
 				tc.create(w, r)
 			})
-			link, err := resolveOrCreateLinkFor(context.Background(), cliauth.NewBackendClient(srv.URL, "test"), "tok", remoteForTest, tc.org, "")
-			if err != nil {
-				t.Fatal(err)
+			link := &cliauth.WorkspaceLink{OrgID: "org_a", ProjectID: "prj_1", ProjectSlug: "platform", Proof: tc.proof}
+			got, refused := confirmLink(context.Background(), cliauth.NewBackendClient(srv.URL, "test"), "tok", remoteForTest, link)
+			if got.Proof != tc.want || got.ProjectID != "prj_1" || asks != tc.asks {
+				t.Errorf("got %+v after %d asks, want proof %q after %d", got, asks, tc.want, tc.asks)
 			}
-			if link.Proof != tc.want || asks != tc.asks {
-				t.Errorf("proof = %q after %d asks, want %q after %d", link.Proof, asks, tc.want, tc.asks)
+			if (refused != nil) != (tc.refused != "") || (refused != nil && !strings.Contains(refused.Error(), tc.refused)) {
+				t.Errorf("refused = %v, want %q in it", refused, tc.refused)
 			}
 		})
+	}
+}
+
+// Signing in or running in a fresh clone only uses the link that is there:
+// asking again would also bring an archived project back.
+func TestResolveOrCreateLink_LeavesAnUnconfirmedLinkAlone(t *testing.T) {
+	resetLinkFlags(t)
+	srv := linkServer(t, "unproven", func(http.ResponseWriter, *http.Request) { t.Error("asked again") })
+	link, err := resolveOrCreateLinkFor(context.Background(), cliauth.NewBackendClient(srv.URL, "test"), "tok", remoteForTest, "", "")
+	if err != nil || !link.Unconfirmed() {
+		t.Fatalf("link = %+v, err = %v", link, err)
 	}
 }
 
 func TestLinkUnconfirmedNow(t *testing.T) {
 	t.Setenv("ORUN_TOKEN_FILE", "")
 	t.Setenv("ORUN_TOKEN", "tok")
-	cached := &cliauth.RepoLink{OrgID: "org_a", Unconfirmed: true}
+	cached := &cliauth.RepoLink{OrgID: "org_a", ProjectID: "prj_1", Unconfirmed: true}
 	if linkUnconfirmedNow(linkServer(t, "ci", nil).URL, remoteForTest, cached) {
 		t.Error("the server says it is confirmed, so the cached answer must not stand")
 	}
-	if !linkUnconfirmedNow(linkServer(t, "unproven", nil).URL, remoteForTest, &cliauth.RepoLink{OrgID: "org_a"}) {
+	if !linkUnconfirmedNow(linkServer(t, "unproven", nil).URL, remoteForTest, &cliauth.RepoLink{OrgID: "org_a", ProjectID: "prj_1"}) {
 		t.Error("the server says it is not confirmed")
 	}
 	down := httptest.NewServer(http.NotFoundHandler())

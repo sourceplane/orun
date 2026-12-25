@@ -466,13 +466,12 @@ func (c *BackendClient) CreateLink(ctx context.Context, accessToken, orgID, remo
 	// by the NUMERIC repo id, so a link without it works for user ops but CI
 	// OIDC 404s (catalog auto-sync, remote state). Best-effort — a link still
 	// succeeds without it, with a loud warning to finish via the console.
-	if identity, err := ResolveGitHubRepoIdentity(ctx, remoteURL); err == nil {
+	identity, identityErr := ResolveGitHubRepoIdentity(ctx, remoteURL)
+	if identityErr == nil {
 		body["provider"] = identity.Provider
 		body["providerRepoId"] = identity.RepoID
 		body["providerOwnerId"] = identity.OwnerID
 		body["providerOwnerLogin"] = identity.OwnerLogin
-	} else {
-		fmt.Fprintf(os.Stderr, "⚠ linking without provider repo identity (%v) — CI OIDC will not resolve this link; re-link once a GitHub credential is available, or link via the console\n", err)
 	}
 	var wrapped struct {
 		Link *WorkspaceLink `json:"link"`
@@ -484,6 +483,9 @@ func (c *BackendClient) CreateLink(ctx context.Context, accessToken, orgID, remo
 	}
 	if wrapped.Link == nil {
 		return nil, &APIError{Code: "INVALID_RESPONSE", Message: "link create returned no link object"}
+	}
+	if proof := wrapped.Link.Proof; identityErr != nil && (proof == "" || proof == "unproven") {
+		fmt.Fprintf(os.Stderr, "⚠ linked without the repository's GitHub id (%v), so its CI may not find this link. Link again once a GitHub credential is available, or link it in the console\n", identityErr)
 	}
 	return wrapped.Link, nil
 }

@@ -222,6 +222,7 @@ func runCloudLink() error {
 	if err != nil {
 		return err
 	}
+	link, refused := confirmLink(ctx, client, token, repo.GitRemote, link)
 
 	if err := persistWorkspaceLink(backendURL, repo, link); err != nil {
 		return err
@@ -233,6 +234,9 @@ func runCloudLink() error {
 	fmt.Printf("%s %s %s → %s/%s\n", mark, verb, valueOrUnknown(link.RemoteURL), valueOrUnknown(link.OrgSlug), valueOrUnknown(link.ProjectSlug))
 	fmt.Printf("  backend: %s\n", backendURL)
 	if link.Unconfirmed() {
+		if refused != nil {
+			fmt.Fprintf(os.Stderr, "  It could not be confirmed now: %v\n", refused)
+		}
 		fmt.Print(unconfirmedLinkHint)
 	}
 	return nil
@@ -245,36 +249,47 @@ const unconfirmedLinkHint = "  You can use the CLI, but this repo's CI can't sig
 	"  - set execution.state.workspace in intent.yaml to this workspace's ID (ws_…) and let CI run once\n"
 
 // confirmLink asks again for a link nobody has confirmed: GitHub may be
-// connected by now, or the link may lack the repository's id. An answer that
-// isn't a link changes nothing, because the link that is there still works.
-func confirmLink(ctx context.Context, client *cliauth.BackendClient, token, remoteURL string, link *cliauth.WorkspaceLink) *cliauth.WorkspaceLink {
+// connected by now, or the link may lack the repository's id. Only for
+// `orun cloud link`, because asking also brings an archived project back. A
+// refusal, or an answer about another project, leaves the link as it is; the
+// refusal is returned for the person to read.
+func confirmLink(ctx context.Context, client *cliauth.BackendClient, token, remoteURL string, link *cliauth.WorkspaceLink) (*cliauth.WorkspaceLink, error) {
 	if !link.Unconfirmed() || strings.TrimSpace(link.OrgID) == "" {
-		return link
+		return link, nil
 	}
-	if again, err := client.CreateLink(ctx, token, link.OrgID, remoteURL, link.ProjectSlug); err == nil {
-		return again
+	again, err := client.CreateLink(ctx, token, link.OrgID, remoteURL, link.ProjectSlug)
+	if err != nil {
+		return link, translateLinkAPIError(err, remoteURL)
 	}
-	return link
+	if again.OrgID != link.OrgID || again.ProjectID != link.ProjectID {
+		return link, nil
+	}
+	return again, nil
 }
 
 // linkUnconfirmedNow asks the server whether the cached link is confirmed.
-// Without an answer it returns what the server said when the link was made.
+// Without an answer it returns what the server said when the link was made. It
+// never refreshes the login: a refresh cut short would lose it.
 func linkUnconfirmedNow(backendURL, remoteURL string, link *cliauth.RepoLink) bool {
 	if isOSSBackend(backendURL) || link.OrgID == localScopeSegment {
 		return false
 	}
+	token := headlessToken()
+	if token == "" {
+		creds, err := cliauth.LoadSession()
+		if err != nil || creds == nil || !sameBackendURL(creds.BackendURL, backendURL) || time.Until(creds.AccessExpiryTime()) < time.Minute {
+			return link.Unconfirmed
+		}
+		token = creds.AccessToken
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	token, err := cloudSessionToken(ctx, backendURL)
-	if err != nil {
-		return link.Unconfirmed
-	}
 	resolved, err := cliauth.NewBackendClient(backendURL, version).ResolveLinks(ctx, token, remoteURL)
 	if err != nil {
 		return link.Unconfirmed
 	}
 	for _, l := range resolved.Links {
-		if l.OrgID == link.OrgID {
+		if l.OrgID == link.OrgID && l.ProjectID == link.ProjectID {
 			return l.Unconfirmed()
 		}
 	}
@@ -304,7 +319,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 	// Non-interactive form: orgSlug [+ projectSlug] resolves/creates directly.
 	if strings.TrimSpace(orgSlug) != "" {
 		if link := matchExistingLink(resolved.Links, orgSlug, projectSlug); link != nil {
-			return confirmLink(ctx, client, token, remoteURL, link), nil
+			return link, nil
 		}
 		orgID := orgIDForSlug(resolved, orgSlug)
 		if orgID == "" {
@@ -325,7 +340,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 	// Existing active links for this remote.
 	switch len(resolved.Links) {
 	case 1:
-		return confirmLink(ctx, client, token, remoteURL, &resolved.Links[0]), nil
+		return &resolved.Links[0], nil
 	case 0:
 		// No existing link: pick an org from the candidates (or session orgs)
 		// and create one.
@@ -336,7 +351,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 		if err != nil {
 			return nil, err
 		}
-		return confirmLink(ctx, client, token, remoteURL, &resolved.Links[idx]), nil
+		return &resolved.Links[idx], nil
 	}
 }
 
