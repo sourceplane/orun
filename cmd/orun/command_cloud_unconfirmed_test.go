@@ -99,6 +99,7 @@ func TestLinkUnconfirmedNow(t *testing.T) {
 func TestTranslateLinkAPIError_NamesWhatIsInTheWay(t *testing.T) {
 	for reason, want := range map[string]string{
 		"repository_linked_to_another_workspace": "already linked to another workspace",
+		"repository_not_available":               "isn't available to link",
 		"name_linked_to_another_repository":      "another repository that was called",
 		"project_has_another_repository":         "--project <slug>",
 		"":                                       "orun cloud unlink",

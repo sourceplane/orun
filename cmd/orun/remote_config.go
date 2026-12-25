@@ -424,6 +424,8 @@ func translateLinkAPIError(err error, remoteURL string) error {
 		switch apiErr.DetailReason() {
 		case "repository_linked_to_another_workspace":
 			return fmt.Errorf("%s is already linked to another workspace; unlink it there first, or ask one of its admins to%s", remoteURL, reqIDSuffix)
+		case "repository_not_available":
+			return fmt.Errorf("%s isn't available to link%s", remoteURL, reqIDSuffix)
 		case "name_linked_to_another_repository":
 			return fmt.Errorf("this workspace is still linked to another repository that was called %s; unlink that one in the console under Settings, Git repos, then run `orun cloud link` again%s", remoteURL, reqIDSuffix)
 		case "project_has_another_repository":
