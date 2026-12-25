@@ -8,7 +8,9 @@ Cloudflare Pages project), turned into a redirect so that every link to it —
 in search results, old READMEs, issues — keeps working:
 `functions/_middleware.js` 301s every path to the same page under
 `https://orun.dev/docs/`, query string included (`/cli/orun` →
-`/docs/cli/orun/`). `public/` holds a one-line page the middleware never lets
+`/docs/cli/orun/`). A section folder with no page of its own (`/cli/`) goes to
+the section's first page. `old-pages.txt` lists the pages the old site had, so
+the check covers each of them. `public/` holds a one-line page the middleware never lets
 anyone see; Pages needs a directory to deploy.
 
 It is published by `.github/workflows/docs-redirect.yml`: a push to `main`
