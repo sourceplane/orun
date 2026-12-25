@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -20,8 +21,8 @@ import (
 )
 
 // A snapshot is the work the session has not pushed: modified and untracked
-// files (never ignored ones — that is where .env files and node_modules
-// live), as a gzip tar, with the HEAD it applies to. It is uploaded in parts
+// files (never ignored ones, and never a file whose name says it holds
+// credentials), as a gzip tar, with the HEAD it applies to. It is uploaded in parts
 // of at most 1 MB and refused over 16 MB. Deleted files ride as one entry
 // listing their paths.
 const (
@@ -58,7 +59,34 @@ func splitNul(s string) []string {
 // skipped reports a path a snapshot never carries.
 func skipped(p string) bool {
 	return p == "node_modules" || strings.HasPrefix(p, "node_modules/") || strings.Contains(p, "/node_modules/") ||
-		strings.HasPrefix(p, ".orun/") || strings.HasPrefix(p, ".git/")
+		strings.HasPrefix(p, ".orun/") || strings.HasPrefix(p, ".git/") || holdsSecrets(p)
+}
+
+// holdsSecrets reports a file that by its name holds credentials. git's ignore
+// rules usually leave these out already; a repository that lacks the rule, or
+// tracks the file, must not have it copied off the machine either. The
+// examples people commit beside them are carried.
+func holdsSecrets(p string) bool {
+	name := strings.ToLower(path.Base(p))
+	for _, example := range []string{".example", ".sample", ".template", ".dist"} {
+		if strings.HasSuffix(name, example) {
+			return false
+		}
+	}
+	for _, env := range []string{".env", ".dev.vars"} {
+		if name == env || strings.HasPrefix(name, env+".") {
+			return true
+		}
+	}
+	switch path.Ext(name) {
+	case ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".tfstate":
+		return true
+	}
+	switch name {
+	case ".netrc", ".git-credentials", ".pgpass", "id_rsa", "id_ecdsa", "id_ed25519", "credentials.json", "terraform.tfstate.backup":
+		return true
+	}
+	return false
 }
 
 // built is one snapshot ready to upload.

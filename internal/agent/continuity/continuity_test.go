@@ -432,3 +432,19 @@ func tarNames(t *testing.T, data []byte) map[string]bool {
 		out[h.Name] = true
 	}
 }
+
+func TestSnapshotLeavesCredentialFilesOut(t *testing.T) {
+	for _, p := range []string{
+		".env", ".env.local", "apps/api/.env.production", ".dev.vars", "apps/api/.dev.vars.stage",
+		"certs/server.pem", "server.KEY", "id_ed25519", "infra/terraform.tfstate", "infra/terraform.tfstate.backup", ".netrc",
+	} {
+		if !skipped(p) {
+			t.Errorf("%s would be carried", p)
+		}
+	}
+	for _, p := range []string{".env.example", ".dev.vars.example", "src/env.ts", "src/key.go", ".environment", "docs/keys.md", ".npmrc"} {
+		if skipped(p) {
+			t.Errorf("%s would be left out", p)
+		}
+	}
+}
