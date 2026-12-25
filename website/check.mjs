@@ -12,13 +12,14 @@ const { onRequest } = await import(`data:text/javascript,${encodeURIComponent(so
 const HOST = 'https://orun-docs.pages.dev';
 const cases = {
   '/': '/docs/',
-  '/cli/orun': '/docs/cli/orun',
+  '/cli/orun': '/docs/cli/orun/',
   '/cli/orun/': '/docs/cli/orun/',
-  '/cli/orun-plan': '/docs/cli/orun-plan',
-  '/concepts/intent-model?ref=readme': '/docs/concepts/intent-model?ref=readme',
-  '/release-notes/v2.9.0': '/docs/release-notes/v2.9.0',
-  '/cockpit/overview': '/docs/cockpit/overview',
+  '/cli/orun-plan': '/docs/cli/orun-plan/',
+  '/concepts/intent-model?ref=readme': '/docs/concepts/intent-model/?ref=readme',
+  '/release-notes/v2.9.0': '/docs/release-notes/v2.9.0/',
+  '/cockpit/overview': '/docs/cockpit/overview/',
   '/docs/cli/orun/': '/docs/cli/orun/',
+  '/sitemap.xml': '/docs/sitemap.xml',
 };
 
 const live = process.argv[2];
