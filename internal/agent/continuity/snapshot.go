@@ -9,19 +9,22 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 // A snapshot is the work the session has not pushed: modified and untracked
-// files (never ignored ones — that is where .env files and node_modules
-// live), as a gzip tar, with the HEAD it applies to. It is uploaded in parts
+// files (never ignored ones, and never a file whose name says it holds
+// credentials), as a gzip tar, with the HEAD it applies to. It is uploaded in parts
 // of at most 1 MB and refused over 16 MB. Deleted files ride as one entry
 // listing their paths.
 const (
@@ -61,6 +64,85 @@ func skipped(p string) bool {
 		strings.HasPrefix(p, ".orun/") || strings.HasPrefix(p, ".git/")
 }
 
+// leftOut holds the files already named in the log: a snapshot runs every
+// few seconds.
+var leftOut sync.Map
+
+// secretFolders hold credentials whatever the files in them are called.
+var secretFolders = []string{".env/", ".aws/", ".ssh/", ".gnupg/", ".kube/", ".docker/"}
+
+// holdsSecrets reports a file that by its name holds credentials. git's ignore
+// rules usually leave these out already; a repository that lacks the rule, or
+// tracks the file, must not have it copied off the machine either. The
+// examples people commit beside them are carried.
+func holdsSecrets(p string) bool {
+	whole := "/" + strings.ToLower(p)
+	for _, folder := range secretFolders {
+		if strings.Contains(whole, "/"+folder) {
+			return true
+		}
+	}
+	name := path.Base(whole)
+	// A copy of a credential file is one too.
+	for trimmed := true; trimmed; {
+		trimmed = false
+		for _, copied := range []string{"~", ".bak", ".old", ".orig", ".backup", ".swp"} {
+			if strings.HasSuffix(name, copied) && len(name) > len(copied) {
+				name, trimmed = strings.TrimSuffix(name, copied), true
+			}
+		}
+	}
+	for _, plain := range []string{".example", ".sample", ".template", ".dist", ".defaults", ".schema", ".md", ".ts", ".js"} {
+		if strings.HasSuffix(name, plain) {
+			return false
+		}
+	}
+	for _, env := range []string{".env", ".dev.vars"} {
+		if name == env || strings.HasPrefix(name, env+".") || strings.HasPrefix(name, env+"-") {
+			return true
+		}
+	}
+	if strings.Contains(name, ".env.") { // prod.env.local
+		return true
+	}
+	switch path.Ext(name) {
+	case ".key", ".p8", ".p12", ".pfx", ".ppk", ".jks", ".keystore", ".tfstate", ".tfvars", ".env":
+		return true
+	}
+	switch name {
+	case ".envrc", ".netrc", ".git-credentials", ".pgpass", ".pypirc", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "kubeconfig":
+		return true
+	}
+	return strings.HasPrefix(name, "terraform.tfstate.")
+}
+
+// secretInside are the words that make a certificate or a JSON file with one
+// of the names below a credential. A public certificate, or a translation file
+// called credentials.json, holds none of them.
+var secretInside = []string{"PRIVATE KEY", "\"private_key\"", "\"client_secret\"", "\"refresh_token\""}
+
+// mayHoldSecrets reports a file whose name leaves it open, and whose content
+// settles it.
+func mayHoldSecrets(p string, content []byte) bool {
+	name := strings.ToLower(path.Base(p))
+	if !strings.HasSuffix(name, ".pem") && !(strings.HasSuffix(name, ".json") && (strings.Contains(name, "credentials") || strings.Contains(name, "service-account") || strings.Contains(name, "service_account"))) {
+		return false
+	}
+	for _, word := range secretInside {
+		if bytes.Contains(content, []byte(word)) {
+			return true
+		}
+	}
+	return false
+}
+
+// leaveOut names a file in the log, once.
+func leaveOut(dir, p string) {
+	if _, said := leftOut.LoadOrStore(filepath.Join(dir, p), true); !said {
+		log.Printf("session state: %q is left out, it looks like it holds credentials", p)
+	}
+}
+
 // built is one snapshot ready to upload.
 type built struct {
 	data    []byte
@@ -83,6 +165,12 @@ func buildSnapshot(ctx context.Context, dir string) (*built, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Work that is staged: the listing above compares files with the index, so
+	// a file staged as it stands is not in it.
+	staged, err := git(ctx, dir, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=d", "-z")
+	if err != nil {
+		return nil, err
+	}
 	deleted, err := git(ctx, dir, "ls-files", "-d", "-z")
 	if err != nil {
 		return nil, err
@@ -100,8 +188,13 @@ func buildSnapshot(ctx context.Context, dir string) (*built, error) {
 	sum := sha256.New()
 	io.WriteString(sum, status)
 	seen := map[string]bool{}
-	for _, p := range splitNul(changed) {
+	for _, p := range append(splitNul(changed), splitNul(staged)...) {
 		if seen[p] || gone[p] || skipped(p) {
+			continue
+		}
+		if holdsSecrets(p) {
+			seen[p] = true
+			leaveOut(dir, p)
 			continue
 		}
 		seen[p] = true
@@ -112,6 +205,10 @@ func buildSnapshot(ctx context.Context, dir string) (*built, error) {
 		}
 		content, err := os.ReadFile(full)
 		if err != nil {
+			continue
+		}
+		if mayHoldSecrets(p, content) {
+			leaveOut(dir, p)
 			continue
 		}
 		sum.Write([]byte(p))

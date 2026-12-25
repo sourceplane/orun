@@ -432,3 +432,88 @@ func tarNames(t *testing.T, data []byte) map[string]bool {
 		out[h.Name] = true
 	}
 }
+
+func TestSnapshotLeavesCredentialFilesOut(t *testing.T) {
+	for _, p := range []string{
+		".env", ".env.local", "prod.env", "apps/api/.env.production", ".dev.vars", "apps/api/.dev.vars.stage",
+		"server.KEY", "id_ed25519", "infra/terraform.tfstate", "infra/terraform.tfstate.backup", "infra/terraform.tfstate.1712.backup", ".netrc",
+		"prod.env.local", "prod.env.bak", ".env~", ".env-prod", ".envrc", ".env/prod", "server.key.bak", "id_dsa", "AuthKey.p8", "infra/prod.tfvars",
+		"home/.aws/credentials", ".docker/config.json", ".pypirc", "kubeconfig",
+	} {
+		if !holdsSecrets(p) {
+			t.Errorf("%s would be carried", p)
+		}
+	}
+	for _, p := range []string{".env.example", ".env.schema", ".env.d.ts", ".dev.vars.example", "src/env.ts", "src/key.go", ".environment", "docs/keys.md", ".npmrc", ".env.defaults", "src/environment.ts", "docs/aws/readme.txt"} {
+		if holdsSecrets(p) {
+			t.Errorf("%s would be left out", p)
+		}
+	}
+}
+
+func TestSnapshotCarriesTheDeletionOfACredentialFile(t *testing.T) {
+	dir := repo(t)
+	for name, body := range map[string]string{"server.pem": "-----BEGIN PRIVATE KEY-----\n", ".dev.vars": "canary\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "--quiet", "-m", "tracked credentials")
+	clean := t.TempDir()
+	run(t, clean, "clone", "--quiet", dir, ".")
+	_ = os.Remove(filepath.Join(dir, "server.pem"))
+	_ = os.WriteFile(filepath.Join(dir, ".dev.vars"), []byte("canary changed\n"), 0o644)
+
+	b, err := buildSnapshot(context.Background(), dir)
+	if err != nil || b == nil {
+		t.Fatalf("buildSnapshot = %v, %v", b, err)
+	}
+	if tarNames(t, b.data)[".dev.vars"] {
+		t.Error("snapshot carries .dev.vars")
+	}
+	if _, err := applySnapshot(clean, b.data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(clean, "server.pem")); !os.IsNotExist(err) {
+		t.Error("the deleted server.pem came back")
+	}
+}
+
+func TestSnapshotReadsACertificateBeforeLeavingItOut(t *testing.T) {
+	for _, c := range []struct {
+		name, body string
+		out        bool
+	}{
+		{"certs/server.pem", "-----BEGIN RSA PRIVATE KEY-----\n", true},
+		{"certs/ca-bundle.pem", "-----BEGIN CERTIFICATE-----\n", false},
+		{"service-account.json", `{"private_key":"x"}`, true},
+		{"locales/en/credentials.json", `{"title":"Credentials"}`, false},
+		{"src/pem.go", "PRIVATE KEY", false},
+	} {
+		if got := mayHoldSecrets(c.name, []byte(c.body)); got != c.out {
+			t.Errorf("%s: left out = %v, want %v", c.name, got, c.out)
+		}
+	}
+}
+
+func TestSnapshotCarriesStagedWork(t *testing.T) {
+	dir := repo(t)
+	for name, body := range map[string]string{"new.go": "package a\n", "moved.txt": "m\n", ".env": "canary\n", "my key.pem": "-----BEGIN PRIVATE KEY-----\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, dir, "add", "-A", "-f")
+	b, err := buildSnapshot(context.Background(), dir)
+	if err != nil || b == nil {
+		t.Fatalf("buildSnapshot = %v, %v", b, err)
+	}
+	names := tarNames(t, b.data)
+	if !names["new.go"] || !names["moved.txt"] {
+		t.Errorf("staged work is not carried: %v", names)
+	}
+	if names[".env"] || names["my key.pem"] {
+		t.Errorf("a staged credential is carried: %v", names)
+	}
+}

@@ -392,7 +392,7 @@ explicit flag still wins, and --set adds. The platform is told which door took i
 	cmd.Flags().BoolVar(&viaPlatform, "via-platform", false, "Ask the platform to build into a linked repository, and return a session to watch")
 	cmd.Flags().StringVar(&repo, "repo", "", "owner/name to build into (--via-platform); defaults to this checkout's origin")
 	cmd.Flags().StringVar(&repoLink, "repo-link", "", "repl_… id to build into, when one repository has more than one link")
-	cmd.Flags().StringVar(&profileID, "profile", "", "agent profile to run the build as (--via-platform); the door prepares one otherwise")
+	cmd.Flags().StringVar(&profileID, "profile", "", "no longer used: with --via-platform, the platform runs every build as its own profile")
 	cmd.Flags().StringVar(&out, "out", "", "Output directory for the product (required with --local)")
 	cmd.Flags().StringVar(&workspace, "workspace", "", "Workspace to resolve the baseline for")
 	cmd.Flags().StringVar(&backendURL, "backend-url", "", "Backend URL")
