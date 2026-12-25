@@ -593,6 +593,9 @@ func initRemoteRun(ctx context.Context, plan *model.Plan, execID, backendURL str
 		if created {
 			fmt.Fprintf(os.Stderr, "%s linked this repo → %s\n",
 				ui.Green(ui.ColorEnabledForWriter(os.Stderr), "✓"), repoLinkLabel(link))
+			if link.Unconfirmed {
+				fmt.Fprint(os.Stderr, "  The link is not confirmed.\n"+unconfirmedLinkHint)
+			}
 		}
 	}
 	if namespaceID == "" {

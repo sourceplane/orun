@@ -237,7 +237,15 @@ type WorkspaceLink struct {
 	CreatedBy   *LinkActor      `json:"createdBy,omitempty"`
 	CreatedAt   string          `json:"createdAt,omitempty"`
 	LastSeenAt  json.RawMessage `json:"lastSeenAt,omitempty"`
+	// Proof says how the workspace showed that the repository is its own:
+	// github_app, ci, hosted or unproven. Empty on a link made before the
+	// backend asked, which works as before.
+	Proof string `json:"proof,omitempty"`
 }
+
+// Unconfirmed reports whether nobody has shown yet that the repository is this
+// workspace's: the CLI works, the repository's CI can't sign in.
+func (l WorkspaceLink) Unconfirmed() bool { return l.Proof == "unproven" }
 
 // LinkActor identifies who created a workspace link (createdBy in the OP4
 // payload).

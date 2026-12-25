@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/sourceplane/orun/internal/cliauth"
 	"github.com/sourceplane/orun/internal/remotestate"
@@ -225,9 +226,59 @@ func runCloudLink() error {
 	if err := persistWorkspaceLink(backendURL, repo, link); err != nil {
 		return err
 	}
-	fmt.Printf("%s linked %s → %s/%s\n", ui.Green(color, "✓"), valueOrUnknown(link.RemoteURL), valueOrUnknown(link.OrgSlug), valueOrUnknown(link.ProjectSlug))
+	mark, verb := ui.Green(color, "✓"), "linked"
+	if link.Unconfirmed() {
+		mark, verb = ui.Yellow(color, "○"), "linked, not confirmed:"
+	}
+	fmt.Printf("%s %s %s → %s/%s\n", mark, verb, valueOrUnknown(link.RemoteURL), valueOrUnknown(link.OrgSlug), valueOrUnknown(link.ProjectSlug))
 	fmt.Printf("  backend: %s\n", backendURL)
+	if link.Unconfirmed() {
+		fmt.Print(unconfirmedLinkHint)
+	}
 	return nil
+}
+
+// unconfirmedLinkHint says what an unconfirmed link can't do and how to confirm
+// it. The console says the same.
+const unconfirmedLinkHint = "  You can use the CLI, but this repo's CI can't sign in yet. To confirm the link, do one of these:\n" +
+	"  - connect GitHub in the console, then link the repo again under Settings, Git repos\n" +
+	"  - set execution.state.workspace in intent.yaml to this workspace's ID (ws_…) and let CI run once\n"
+
+// confirmLink asks again for a link nobody has confirmed: GitHub may be
+// connected by now, or the link may lack the repository's id. An answer that
+// isn't a link changes nothing, because the link that is there still works.
+func confirmLink(ctx context.Context, client *cliauth.BackendClient, token, remoteURL string, link *cliauth.WorkspaceLink) *cliauth.WorkspaceLink {
+	if !link.Unconfirmed() || strings.TrimSpace(link.OrgID) == "" {
+		return link
+	}
+	if again, err := client.CreateLink(ctx, token, link.OrgID, remoteURL, link.ProjectSlug); err == nil {
+		return again
+	}
+	return link
+}
+
+// linkUnconfirmedNow asks the server whether the cached link is confirmed.
+// Without an answer it returns what the server said when the link was made.
+func linkUnconfirmedNow(backendURL, remoteURL string, link *cliauth.RepoLink) bool {
+	if isOSSBackend(backendURL) || link.OrgID == localScopeSegment {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	token, err := cloudSessionToken(ctx, backendURL)
+	if err != nil {
+		return link.Unconfirmed
+	}
+	resolved, err := cliauth.NewBackendClient(backendURL, version).ResolveLinks(ctx, token, remoteURL)
+	if err != nil {
+		return link.Unconfirmed
+	}
+	for _, l := range resolved.Links {
+		if l.OrgID == link.OrgID {
+			return l.Unconfirmed()
+		}
+	}
+	return link.Unconfirmed
 }
 
 // resolveOrCreateLink is the `orun cloud link` entrypoint: it runs the
@@ -253,7 +304,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 	// Non-interactive form: orgSlug [+ projectSlug] resolves/creates directly.
 	if strings.TrimSpace(orgSlug) != "" {
 		if link := matchExistingLink(resolved.Links, orgSlug, projectSlug); link != nil {
-			return link, nil
+			return confirmLink(ctx, client, token, remoteURL, link), nil
 		}
 		orgID := orgIDForSlug(resolved, orgSlug)
 		if orgID == "" {
@@ -274,7 +325,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 	// Existing active links for this remote.
 	switch len(resolved.Links) {
 	case 1:
-		return &resolved.Links[0], nil
+		return confirmLink(ctx, client, token, remoteURL, &resolved.Links[0]), nil
 	case 0:
 		// No existing link: pick an org from the candidates (or session orgs)
 		// and create one.
@@ -285,7 +336,7 @@ func resolveOrCreateLinkFor(ctx context.Context, client *cliauth.BackendClient, 
 		if err != nil {
 			return nil, err
 		}
-		return &resolved.Links[idx], nil
+		return confirmLink(ctx, client, token, remoteURL, &resolved.Links[idx]), nil
 	}
 }
 
@@ -649,11 +700,19 @@ func runCloudStatus() error {
 		fmt.Printf("Link:        %s — run `orun auth login`\n", ui.Yellow(color, "not connected"))
 		return nil
 	}
-	fmt.Printf("Link:        %s\n", ui.Green(color, "linked"))
+	unconfirmed := linkUnconfirmedNow(backendURL, repo.GitRemote, link)
+	if unconfirmed {
+		fmt.Printf("Link:        %s\n", ui.Yellow(color, "linked, not confirmed"))
+	} else {
+		fmt.Printf("Link:        %s\n", ui.Green(color, "linked"))
+	}
 	fmt.Printf("Org:         %s\n", valueOrUnknown(linkOrgLabel(link)))
 	fmt.Printf("Repo:        %s\n", valueOrUnknown(linkProjectLabel(link)))
 	if normalized := strings.TrimSpace(link.RepoID); normalized != "" && link.OrgID != localScopeSegment {
 		fmt.Printf("Normalized:  %s\n", normalized)
+	}
+	if unconfirmed {
+		fmt.Print(unconfirmedLinkHint)
 	}
 	return nil
 }
