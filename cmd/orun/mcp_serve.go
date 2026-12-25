@@ -97,7 +97,8 @@ func buildMcpMountReport(ctx context.Context, backendURLFlag, orgFlag string) (*
 		rep.penReason = "no repository checkout here — run the serve from inside the repo"
 	}
 
-	// Auth: which source resolves (OIDC in CI > ORUN_TOKEN > local session)
+	// Auth: which source resolves (OIDC in CI > ORUN_TOKEN > ORUN_TOKEN_FILE >
+	// local session)
 	// — attempted even without a backend URL so the report stays truthful
 	// (OIDC/ORUN_TOKEN resolve backend-free; session auth needs the URL).
 	resolved, err := remotestate.ResolveAuth(ctx, remotestate.ResolveOptions{
@@ -131,6 +132,15 @@ func buildMcpMountReport(ctx context.Context, backendURLFlag, orgFlag string) (*
 			rep.authSource = "GitHub Actions OIDC"
 		case "static":
 			rep.authSource = "ORUN_TOKEN"
+		case "file":
+			// A platform sandbox: the session's own rotating credential, and
+			// never a stored login. Without this case it fell through to the
+			// login check below, read "no local session", and no agent session
+			// ever mounted the platform plane.
+			rep.authSource = "ORUN_TOKEN_FILE"
+			if _, terr := resolved.TokenSource.Token(ctx); terr != nil {
+				rep.authState, rep.authDetail = "error", terr.Error()
+			}
 		default:
 			rep.authSource = "session"
 			// A fully expired session still resolves a token source (expiry
@@ -193,6 +203,9 @@ func (r mcpMountReport) connectionInfo() mcpserve.ConnectionInfo {
 	switch {
 	case r.backendURL == "":
 		info.Fix = "set ORUN_BACKEND_URL or run `orun auth login`"
+	case r.authSource == "ORUN_TOKEN_FILE" && r.authState != "ok":
+		// The file wins over a stored login, so logging in would change nothing.
+		info.Fix = "the credential file named by ORUN_TOKEN_FILE could not be read; restart the session, or unset ORUN_TOKEN_FILE outside one"
 	case r.authState != "ok":
 		info.Fix = "run `orun auth login`"
 	}
@@ -232,6 +245,8 @@ func mcpServeLine(r mcpMountReport) string {
 		return "orun MCP serving on stdio (pen tools only — " + r.platformReason + ")"
 	case r.backendURL == "":
 		return "orun MCP serving on stdio (degraded: no backend URL — set ORUN_BACKEND_URL or run `orun auth login`; only connection_info is available)"
+	case r.authSource == "ORUN_TOKEN_FILE":
+		return "orun MCP serving on stdio (degraded: " + r.authDetail + "; only connection_info is available)"
 	default:
 		return "orun MCP serving on stdio (degraded: not logged in — run `orun auth login`; only connection_info is available)"
 	}

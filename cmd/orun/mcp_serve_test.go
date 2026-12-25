@@ -286,6 +286,7 @@ func TestBuildMcpMountReportDegraded(t *testing.T) {
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "")
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
 	t.Setenv("ORUN_TOKEN", "")
+	t.Setenv("ORUN_TOKEN_FILE", "")
 	t.Setenv(backendURLEnvVar, "")
 	t.Setenv(workspaceEnvVar, "")
 	t.Setenv(orgEnvVar, "")
