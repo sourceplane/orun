@@ -360,6 +360,7 @@ change as a preview_changed event. ORUN_PREVIEW=off turns that off.`,
 			}
 			if workdir != "" {
 				if tok, tErr := mintHarnessGitToken(ctx); tErr == nil {
+					hidden.Add(tok)
 					cc.Env = append(cc.Env, "GITHUB_TOKEN="+tok)
 				} else {
 					fmt.Fprintf(errOut, "orun agent serve: WARNING no GITHUB_TOKEN seeded for the harness (%v) — git still works via the credential helper\n", tErr)

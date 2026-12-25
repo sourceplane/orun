@@ -50,6 +50,10 @@ func TestHiderKeepsEarlierValuesAndIsSafeToShare(t *testing.T) {
 	if got := h.Text(canary + " rotated-token-0123456789"); got != "[hidden: credential] [hidden: credential]" {
 		t.Fatal(got)
 	}
+	h.Add(canary + "-longer")
+	if got := h.Text(canary + "-longer"); got != "[hidden: credential]" {
+		t.Fatal(got)
+	}
 	var none *Hider
 	none.Add(canary)
 	if none.Text(canary) != canary || none.Payload(nil) != nil {

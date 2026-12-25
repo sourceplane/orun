@@ -2,6 +2,7 @@ package agent
 
 import (
 	"encoding/json"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -21,7 +22,7 @@ type Hider struct {
 
 // Add gives the hider another value, for instance a rotated session token.
 // Earlier ones stay hidden.
-func (h *Hider) Add(values ...string) {
+func (h *Hider) Add(credentials ...string) {
 	if h == nil {
 		return
 	}
@@ -30,13 +31,19 @@ func (h *Hider) Add(values ...string) {
 	if h.values == nil {
 		h.values = map[string]bool{}
 	}
-	for _, v := range values {
+	for _, v := range credentials {
 		if v = strings.TrimSpace(v); len(v) >= minHidden {
 			h.values[v] = true
 		}
 	}
-	pairs := make([]string, 0, 2*len(h.values))
+	// The longest first, or a value that begins like another would leave its end.
+	values := make([]string, 0, len(h.values))
 	for v := range h.values {
+		values = append(values, v)
+	}
+	sort.Slice(values, func(i, j int) bool { return len(values[i]) > len(values[j]) })
+	pairs := make([]string, 0, 2*len(values))
+	for _, v := range values {
 		pairs = append(pairs, v, "[hidden: credential]")
 	}
 	h.replacer = strings.NewReplacer(pairs...)
