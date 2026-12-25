@@ -126,7 +126,12 @@ change as a preview_changed event. ORUN_PREVIEW=off turns that off.`,
 		// live session with no configuration. The lease that kills the session
 		// kills this credential too; there is no second thing to revoke.
 		tokenFile := ground.TokenFilePath(os.Getenv)
+		// What this process was given must not come back out in what the agent
+		// says: each value is taken out of the session's log and live text.
+		hidden := &agent.Hider{}
+		hidden.Add(os.Getenv("ANTHROPIC_API_KEY"), os.Getenv("ANTHROPIC_AUTH_TOKEN"), os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN"))
 		publishToken := func(tok string) {
+			hidden.Add(tok)
 			if wErr := ground.WriteSessionToken(tokenFile, tok); wErr != nil {
 				fmt.Fprintf(errOut, "orun agent serve: WARNING could not publish the session token (%v) — in-sandbox `orun` verbs will not authenticate\n", wErr)
 			}
@@ -425,6 +430,7 @@ change as a preview_changed event. ORUN_PREVIEW=off turns that off.`,
 			Inputs:        inputs,
 			Observe:       observe,
 			ObserveDelta:  srv.ObserveDelta,
+			Hide:          hidden,
 			Notices:       notices,
 			BeforeEnd:     stopPreview,
 		}
