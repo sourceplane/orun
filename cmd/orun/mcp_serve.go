@@ -97,7 +97,8 @@ func buildMcpMountReport(ctx context.Context, backendURLFlag, orgFlag string) (*
 		rep.penReason = "no repository checkout here — run the serve from inside the repo"
 	}
 
-	// Auth: which source resolves (OIDC in CI > ORUN_TOKEN > local session)
+	// Auth: which source resolves (OIDC in CI > ORUN_TOKEN > ORUN_TOKEN_FILE >
+	// local session)
 	// — attempted even without a backend URL so the report stays truthful
 	// (OIDC/ORUN_TOKEN resolve backend-free; session auth needs the URL).
 	resolved, err := remotestate.ResolveAuth(ctx, remotestate.ResolveOptions{
@@ -131,6 +132,15 @@ func buildMcpMountReport(ctx context.Context, backendURLFlag, orgFlag string) (*
 			rep.authSource = "GitHub Actions OIDC"
 		case "static":
 			rep.authSource = "ORUN_TOKEN"
+		case "file":
+			// A platform sandbox: the session's own rotating credential, and
+			// never a stored login. Without this case it fell through to the
+			// login check below, read "no local session", and no agent session
+			// ever mounted the platform plane.
+			rep.authSource = "ORUN_TOKEN_FILE"
+			if _, terr := resolved.TokenSource.Token(ctx); terr != nil {
+				rep.authState, rep.authDetail = "error", terr.Error()
+			}
 		default:
 			rep.authSource = "session"
 			// A fully expired session still resolves a token source (expiry

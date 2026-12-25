@@ -187,7 +187,7 @@ func sameDoctorFile(a, b string) bool {
 }
 
 // doctorAuth resolves the token source exactly the way `mcp serve` does
-// (OIDC in CI > ORUN_TOKEN > local session) and describes it. For a
+// (OIDC in CI > ORUN_TOKEN > ORUN_TOKEN_FILE > local session) and describes it. For a
 // session it additionally reports expiry. No secret material is printed
 // and no token is minted beyond that normal resolution.
 func doctorAuth(ctx context.Context, backendURL, org string) (remotestate.TokenSource, doctorCheck) {
@@ -209,6 +209,11 @@ func doctorAuth(ctx context.Context, backendURL, org string) (remotestate.TokenS
 		return resolved.TokenSource, doctorCheck{name: "auth", ok: true, line: "GitHub Actions OIDC exchange (CI)"}
 	case "static":
 		return resolved.TokenSource, doctorCheck{name: "auth", ok: true, line: "ORUN_TOKEN (static bearer)"}
+	case "file":
+		if _, terr := resolved.TokenSource.Token(ctx); terr != nil {
+			return nil, doctorCheck{name: "auth", line: terr.Error()}
+		}
+		return resolved.TokenSource, doctorCheck{name: "auth", ok: true, line: "ORUN_TOKEN_FILE (rotating session bearer)"}
 	}
 	creds, _ := cliauth.LoadSession()
 	ok, line := describeSessionAuth(creds, time.Now())
