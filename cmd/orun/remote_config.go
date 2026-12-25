@@ -341,8 +341,9 @@ func persistWorkspaceLink(backendURL string, repo *repoContext, link *cliauth.Wo
 		ProjectSlug:  link.ProjectSlug,
 		// Cache the SERVER's canonical normalized remote (lowercase
 		// host/owner/repo, no scheme/.git); never the client's own form.
-		RepoID:   strings.TrimSpace(link.RemoteURL),
-		LinkedAt: timeNowRFC3339(),
+		RepoID:      strings.TrimSpace(link.RemoteURL),
+		LinkedAt:    timeNowRFC3339(),
+		Unconfirmed: link.Unconfirmed(),
 	})
 }
 
@@ -414,7 +415,22 @@ func translateLinkAPIError(err error, remoteURL string) error {
 			return fmt.Errorf("project limit reached for this org; upgrade the plan or pick an existing project, then retry `orun cloud link`%s", reqIDSuffix)
 		}
 		return fmt.Errorf("link precondition failed for %s: %s%s", remoteURL, apiErr.Message, reqIDSuffix)
+	case 403:
+		if apiErr.DetailReason() == "admin_required" {
+			return fmt.Errorf("an admin of this workspace has to link %s, because another workspace has it now%s", remoteURL, reqIDSuffix)
+		}
+		return fmt.Errorf("link %s: %w", remoteURL, err)
 	case 409:
+		switch apiErr.DetailReason() {
+		case "repository_linked_to_another_workspace":
+			return fmt.Errorf("%s is already linked to another workspace; unlink it there first, or ask one of its admins to%s", remoteURL, reqIDSuffix)
+		case "repository_not_available":
+			return fmt.Errorf("%s isn't available to link%s", remoteURL, reqIDSuffix)
+		case "name_linked_to_another_repository":
+			return fmt.Errorf("this workspace is still linked to another repository that was called %s; unlink that one in the console under Settings, Git repos, then run `orun cloud link` again%s", remoteURL, reqIDSuffix)
+		case "project_has_another_repository":
+			return fmt.Errorf("that project already has another repository; pick another one with `orun cloud link --project <slug>`%s", reqIDSuffix)
+		}
 		return fmt.Errorf("%s is already linked to an active org/project; run `orun cloud status` to inspect or `orun cloud unlink` first%s", remoteURL, reqIDSuffix)
 	case 422:
 		return fmt.Errorf("%q is not a recognized git remote; link requires a valid remote URL%s", remoteURL, reqIDSuffix)

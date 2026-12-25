@@ -99,6 +99,9 @@ func runCloudCheck() error {
 		if slug := strings.TrimSpace(matched.ProjectSlug); slug != "" {
 			fmt.Printf("  project: %s\n", slug)
 		}
+		if matched.Unconfirmed() {
+			fmt.Print("  The link is not confirmed.\n" + unconfirmedLinkHint)
+		}
 		return nil
 	}
 	fmt.Printf("%s %s isn't allow-listed for org %s\n",
