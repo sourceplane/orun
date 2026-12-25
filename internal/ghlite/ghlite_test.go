@@ -29,6 +29,7 @@ type github struct {
 	answers map[string]any
 	calls   []call
 	slept   int
+	git     []string
 	onSleep func()
 }
 
@@ -67,6 +68,8 @@ func newGithub(t *testing.T, answers map[string]any) *github {
 	}))
 	t.Cleanup(g.srv.Close)
 	t.Setenv("ORUN_GITHUB_API_URL", g.srv.URL+"/github")
+	t.Setenv("ORUN_TOKEN_FILE", "")
+	t.Setenv("ORUN_SESSION_TOKEN", "obp_pass")
 	return g
 }
 
@@ -86,7 +89,11 @@ func (g *github) run(stdin string, args ...string) (int, string, string) {
 			case "log -1 --format=%b orun/T-1-cart":
 				return "With a total.", nil
 			}
-			return "", fmt.Errorf("git %v", args)
+			g.git = append(g.git, strings.Join(args, " "))
+			if args[0] == "config" {
+				return "", fmt.Errorf("no origin")
+			}
+			return "", nil
 		},
 		Sleep: func(context.Context, time.Duration) error {
 			g.slept++
@@ -179,8 +186,15 @@ func TestPrViewJq(t *testing.T) {
 		t.Skip("no jq here")
 	}
 	g := newGithub(t, withPull(nil, nil))
-	if code, out, errs := g.run("", "pr", "view", "7", "--json", "url", "--jq", ".url"); code != 0 || out != "https://github.com/acme/shop/pull/7\n" {
+	if code, out, errs := g.run("", "pr", "view", "7", "--json", "url", "--jq", ".url"); code != 0 || strings.TrimSpace(out) != "https://github.com/acme/shop/pull/7" {
 		t.Fatalf("%d %q %s", code, out, errs)
+	}
+	// null is an empty line and an object is one line, so `[ -n "$(…)" ]` and
+	// `while read` work.
+	for expr, want := range map[string]string{".mergedAt": "", ".author": `{"login":"orunbase[bot]"}`, ".labels[].name": "feature", ".isDraft": "false", ".title # a remark": "Add the cart"} {
+		if code, out, errs := g.run("", "pr", "view", "7", "--json", "mergedAt,author,labels,isDraft,title", "--jq", expr); code != 0 || strings.TrimSpace(out) != want || strings.Count(out, "\n") != 1 {
+			t.Fatalf("%s: %d %q %s", expr, code, out, errs)
+		}
 	}
 	// An expression is never an option of jq's.
 	if code, out, _ := g.run("", "pr", "view", "7", "--json", "url", "--jq=--version"); code == 0 {
@@ -258,8 +272,43 @@ func TestPrChecks(t *testing.T) {
 
 	// An older kind of status counts too.
 	g = newGithub(t, withPull(nil, map[string]any{path: checkRuns("build", "success"), "GET " + at + "/commits/abc/status": map[string]any{"statuses": []any{map[string]any{"context": "deploy", "state": "failure"}}}}))
-	if code, out, _ := g.run("", "pr", "checks", "--json", "name,bucket"); code != 1 || !strings.Contains(out, `{"bucket":"fail","name":"deploy"}`) {
+	if code, out, _ := g.run("", "pr", "checks", "--json", "name,bucket"); code != 0 || !strings.Contains(out, `{"bucket":"fail","name":"deploy"}`) {
 		t.Fatalf("%d %s", code, out)
+	}
+
+	// A cancelled run that a newer one replaced is not shown, and neither is a
+	// failure that was run again. Another workflow's job of the same name is.
+	run := func(suite int, conclusion, started string) any {
+		return map[string]any{"name": "build", "status": "completed", "conclusion": conclusion, "started_at": started, "check_suite": map[string]any{"id": suite}}
+	}
+	workflows := func(names ...string) any {
+		list := []any{}
+		for i, n := range names {
+			list = append(list, map[string]any{"name": n, "event": "push", "check_suite_id": i + 1})
+		}
+		return map[string]any{"workflow_runs": list}
+	}
+	for _, tc := range []struct {
+		name string
+		runs any
+		of   any
+		code int
+		rows int
+	}{
+		{"cancelled for a newer one", []any{run(1, "cancelled", "2026-01-01"), run(2, "success", "2026-01-02")}, workflows("CI", "CI"), 0, 1},
+		{"failed, then run again", []any{run(1, "failure", "2026-01-01"), run(2, "success", "2026-01-02")}, workflows("CI", "CI"), 0, 1},
+		{"two workflows", []any{run(1, "failure", "2026-01-01"), run(2, "success", "2026-01-02")}, workflows("CI", "Release"), 1, 2},
+		{"workflows not readable", []any{run(1, "failure", "2026-01-01"), run(2, "success", "2026-01-02")}, status{403, nil}, 1, 2},
+	} {
+		g = newGithub(t, withPull(nil, map[string]any{path: map[string]any{"check_runs": tc.runs}, "GET " + at + "/actions/runs": tc.of}))
+		if code, out, errs := g.run("", "pr", "checks"); code != tc.code || strings.Count(out, "\n") != tc.rows {
+			t.Fatalf("%s: %d %q %s", tc.name, code, out, errs)
+		}
+	}
+	// Checks a token may not read: the runs behind them are asked instead.
+	g = newGithub(t, withPull(nil, map[string]any{path: status{403, map[string]any{"message": "Resource not accessible by integration"}}, "GET " + at + "/actions/runs": map[string]any{"workflow_runs": []any{map[string]any{"name": "CI", "status": "completed", "conclusion": "failure"}}}}))
+	if code, out, errs := g.run("", "pr", "checks"); code != 1 || !strings.Contains(out, "CI\tfail") {
+		t.Fatalf("%d %q %s", code, out, errs)
 	}
 
 	g = newGithub(t, withPull(nil, map[string]any{path: checkRuns("test", "")}))
@@ -281,6 +330,9 @@ func TestPrMerge(t *testing.T) {
 	w := g.wrote()
 	if len(w) != 2 || w[0].body["merge_method"] != "squash" || w[1].method != "DELETE" {
 		t.Fatalf("%+v", w)
+	}
+	if got := strings.Join(g.git, "\n"); !strings.Contains(got, "checkout --quiet main\npull --quiet --ff-only origin main\nbranch --quiet -D -- orun/T-1-cart") {
+		t.Fatalf("git was asked:\n%s", got)
 	}
 
 	for want, args := range map[string][]string{
@@ -388,7 +440,7 @@ func TestApi(t *testing.T) {
 	if code, out, errs := g.run("", "api", "repos/{owner}/{repo}/branches/main"); code != 0 || !strings.Contains(out, `"main"`) {
 		t.Fatalf("%d %s", code, errs)
 	}
-	if code, out, _ := g.run("", "api", "/repos/acme/shop/tags", "--paginate"); code != 0 || !strings.Contains(out, "v1") || !strings.Contains(out, "v2") {
+	if code, out, _ := g.run("", "api", "/repos/acme/shop/tags", "--paginate"); code != 0 || strings.TrimSpace(out) != `[{"name":"v1"},{"name":"v2"}]` {
 		t.Fatalf("%d %s", code, out)
 	}
 	if code, _, errs := g.run("", "api", "repos/acme/shop/issues/7/labels", "-f", "labels[]=a", "-F", "n=3", "-F", "o[on]=true"); code != 0 {
@@ -397,6 +449,9 @@ func TestApi(t *testing.T) {
 	sent, _ := json.Marshal(g.wrote()[0].body)
 	if string(sent) != `{"labels":["a"],"n":3,"o":{"on":true}}` {
 		t.Fatalf("sent %s", sent)
+	}
+	if code, out, errs := g.run("", "api", "https://api.github.com/repos/acme/shop/branches/main"); code != 0 || !strings.Contains(out, `"main"`) {
+		t.Fatalf("%d %s", code, errs)
 	}
 	before := len(g.calls)
 	for want, args := range map[string][]string{
@@ -424,9 +479,23 @@ func TestOthers(t *testing.T) {
 	if code, out, _ := g.run("", "auth", "status"); code != 0 || !strings.Contains(out, "holds no token") {
 		t.Fatalf("%s", out)
 	}
-	for _, args := range [][]string{{"auth", "token"}, {"secret", "list"}, {"workflow", "run", "x.yml"}, {"issue", "list", "--json", "x"}, {"nope"}} {
+	for _, args := range [][]string{{"auth", "token"}, {"secret", "list"}, {"workflow", "run", "x.yml"}, {"issue", "list", "--json", "x"}, {"nope"}, {"pr", "frobnicate", "7", "--now"}, {"run", "download", "9"}, {"repo", "list"}, {"repo", "sync"}, {"auth", "git-credential", "get"}} {
 		if code, out, errs := g.run("", args...); code != 1 || out != "" || errs == "" {
 			t.Fatalf("%v: %d %q %q", args, code, out, errs)
 		}
+	}
+}
+
+func TestPrCheckout(t *testing.T) {
+	here := map[string]any{"full_name": "acme/shop"}
+	head := map[string]any{"ref": "orun/T-1-cart", "sha": "abc", "repo": here}
+	g := newGithub(t, withPull(map[string]any{"head": head, "base": map[string]any{"ref": "main", "repo": here}}, nil))
+	if code, _, errs := g.run("", "pr", "checkout", "7"); code != 0 || !strings.Contains(strings.Join(g.git, "\n"), "checkout --quiet orun/T-1-cart") {
+		t.Fatalf("%d %s %v", code, errs, g.git)
+	}
+	head["repo"] = map[string]any{"full_name": "someone/shop"}
+	g.git = nil
+	if code, _, errs := g.run("", "pr", "checkout", "7"); code != 1 || !strings.Contains(errs, "another repository") || strings.Contains(strings.Join(g.git, "\n"), "checkout") {
+		t.Fatalf("%d %s %v", code, errs, g.git)
 	}
 }

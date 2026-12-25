@@ -2,6 +2,7 @@ package ghlite
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,7 +15,7 @@ import (
 )
 
 func (c *client) runCommand() *cobra.Command {
-	run := &cobra.Command{Use: "run", Short: "Read workflow runs, and start one again"}
+	run := group("run", "Read workflow runs, and start one again")
 	run.AddCommand(c.runList(), c.runView(), c.runRerun(), c.runWatch(),
 		unavailable("cancel", "a session can't cancel a workflow run"),
 		unavailable("delete", "a session can't delete a workflow run"))
@@ -309,7 +310,7 @@ func (c *client) runWatch() *cobra.Command {
 }
 
 func (c *client) repoCommand() *cobra.Command {
-	repo := &cobra.Command{Use: "repo", Short: "Read a repository"}
+	repo := group("repo", "Read a repository")
 	var o output
 	view := &cobra.Command{Use: "view [owner/name]", Args: cobra.MaximumNArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
@@ -361,7 +362,7 @@ func (c *client) repoCommand() *cobra.Command {
 }
 
 func (c *client) authCommand() *cobra.Command {
-	auth := &cobra.Command{Use: "auth"}
+	auth := group("auth", "How this session is signed in")
 	auth.AddCommand(
 		&cobra.Command{Use: "status", RunE: func(cmd *cobra.Command, _ []string) error {
 			fmt.Fprintln(c.Stdout, "github.com\n  ✓ Signed in through this session. It holds no token: git and gh work without one.")
@@ -456,6 +457,17 @@ func (c *client) apiCommand() *cobra.Command {
 		if paginate && method != http.MethodGet {
 			return errors.New("the `--paginate` option is not supported for non-GET requests")
 		}
+		if paginate && !strings.Contains(path, "per_page=") {
+			sep := "?"
+			if strings.Contains(path, "?") {
+				sep = "&"
+			}
+			path += sep + "per_page=100"
+		}
+		// Pages that are lists are printed as one list, as gh does. Through jq
+		// each is filtered by itself, also as gh does.
+		var joined []json.RawMessage
+		lists := paginate && jq == ""
 		for path != "" {
 			got, head, err := c.send(ctx, method, path, sent, body)
 			if err != nil {
@@ -465,7 +477,11 @@ func (c *client) apiCommand() *cobra.Command {
 				}
 				return err
 			}
-			if !silent && len(got) > 0 {
+			var page []json.RawMessage
+			if lists && json.Unmarshal(got, &page) == nil {
+				joined = append(joined, page...)
+			} else if !silent && len(got) > 0 {
+				lists = false
 				if err := c.printRaw(ctx, jq, got); err != nil {
 					return err
 				}
@@ -474,6 +490,12 @@ func (c *client) apiCommand() *cobra.Command {
 			if paginate {
 				path = nextPage(head)
 			}
+		}
+		if lists && !silent {
+			if joined == nil {
+				joined = []json.RawMessage{}
+			}
+			return c.print(ctx, output{}, joined)
 		}
 		return nil
 	}}

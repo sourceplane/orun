@@ -36,7 +36,7 @@ func (c *client) pull(ctx context.Context, args []string) (map[string]any, error
 		arg = args[0]
 	}
 	if m := pullURLRe.FindStringSubmatch(arg); m != nil {
-		c.repo, arg = m[1], m[2]
+		c.repo, arg, c.elsewhere = m[1], m[2], true
 	}
 	if n, err := strconv.Atoi(strings.TrimPrefix(arg, "#")); err == nil && arg != "" {
 		return c.pullByNumber(ctx, int64(n))
@@ -175,6 +175,7 @@ type check struct {
 	Link        string
 	StartedAt   any
 	CompletedAt any
+	event       string
 	status      string
 	conclusion  string
 }
@@ -202,6 +203,26 @@ func (k check) state() string {
 	return strings.ToUpper(k.conclusion)
 }
 
+// newest leaves out a check that a newer one has replaced, as gh does. Two
+// workflows may each have a job of one name; where a check's workflow isn't
+// known, only a cancelled one is taken as replaced, so no failure is hidden.
+func newest(checks []check) []check {
+	latest := map[string]string{}
+	key := func(k check) string { return k.Name + "\x00" + k.Workflow + "\x00" + k.event }
+	started := func(k check) string { s, _ := k.StartedAt.(string); return s }
+	for _, k := range checks {
+		latest[key(k)] = max(latest[key(k)], started(k))
+	}
+	out := checks[:0:0]
+	for _, k := range checks {
+		if started(k) < latest[key(k)] && (k.event != "" || k.conclusion == "cancelled") {
+			continue
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
 // checks is every check of a commit: check runs, and the older statuses.
 func (c *client) checks(ctx context.Context, sha string) ([]check, error) {
 	path, err := c.at(ctx, "commits/%s/", sha)
@@ -209,13 +230,35 @@ func (c *client) checks(ctx context.Context, sha string) ([]check, error) {
 		return nil, err
 	}
 	runs, err := c.all(ctx, path+"check-runs?filter=latest", "check_runs", 1000)
-	if err != nil {
+	var refused *apiError
+	if err != nil && !(errors.As(err, &refused) && refused.Status == http.StatusForbidden) {
 		return nil, err
+	}
+	// The workflow each belongs to, by its suite.
+	where, werr := c.at(ctx, "actions/runs?head_sha=%s", sha)
+	if werr != nil {
+		return nil, werr
+	}
+	workflows, werr := c.all(ctx, where, "workflow_runs", 1000)
+	if err != nil && werr != nil {
+		return nil, err
+	}
+	bySuite := map[int64]map[string]any{}
+	for _, w := range workflows {
+		bySuite[num(w, "check_suite_id")] = w
 	}
 	out := make([]check, 0, len(runs))
 	for _, r := range runs {
-		out = append(out, check{Name: str(r, "name"), Workflow: str(r, "app", "name"), Link: str(r, "details_url"), StartedAt: r["started_at"], CompletedAt: r["completed_at"], status: str(r, "status"), conclusion: str(r, "conclusion")})
+		w := bySuite[num(r, "check_suite", "id")]
+		out = append(out, check{Name: str(r, "name"), Workflow: str(w, "name"), event: str(w, "event"), Link: str(r, "details_url"), StartedAt: r["started_at"], CompletedAt: r["completed_at"], status: str(r, "status"), conclusion: str(r, "conclusion")})
 	}
+	if err != nil {
+		// A token that may not read checks can read the runs behind them.
+		for _, w := range workflows {
+			out = append(out, check{Name: str(w, "name"), Workflow: str(w, "name"), event: str(w, "event"), Link: str(w, "html_url"), StartedAt: w["run_started_at"], CompletedAt: w["updated_at"], status: str(w, "status"), conclusion: str(w, "conclusion")})
+		}
+	}
+	out = newest(out)
 	// Best effort: a token may not read them, and few repositories have any.
 	if statuses, err := c.all(ctx, path+"status", "statuses", 100); err == nil {
 		for _, s := range statuses {
@@ -230,8 +273,8 @@ func (c *client) checks(ctx context.Context, sha string) ([]check, error) {
 }
 
 func (c *client) prCommand() *cobra.Command {
-	pr := &cobra.Command{Use: "pr", Short: "Work with pull requests"}
-	pr.AddCommand(c.prView(), c.prList(), c.prCreate(), c.prChecks(), c.prMerge(), c.prComment(), c.prEdit(), c.prDiff(),
+	pr := group("pr", "Work with pull requests")
+	pr.AddCommand(c.prCheckout(), c.prView(), c.prList(), c.prCreate(), c.prChecks(), c.prMerge(), c.prComment(), c.prEdit(), c.prDiff(),
 		c.prSetState("close", "closed"), c.prSetState("reopen", "open"),
 		unavailable("ready", "GitHub marks a draft ready through GraphQL alone, which a session can't reach. Open the pull request without --draft, or ask a person to mark it ready"),
 		unavailable("review", "a session doesn't review pull requests. Comment on its own with gh pr comment"))
@@ -241,6 +284,17 @@ func (c *client) prCommand() *cobra.Command {
 // unavailable is a gh command that ends with the reason, whatever its flags.
 func unavailable(name, reason string) *cobra.Command {
 	return &cobra.Command{Use: name, Hidden: true, DisableFlagParsing: true, RunE: func(*cobra.Command, []string) error { return errors.New(reason) }}
+}
+
+// group is a command that holds others. One it doesn't know is an error, so
+// `gh pr something && next` never goes on as if it had worked.
+func group(use, short string) *cobra.Command {
+	return &cobra.Command{Use: use, Short: short, RunE: func(cmd *cobra.Command, args []string) error {
+		if len(args) > 0 {
+			return fmt.Errorf("`gh %s %s` isn't available in a session. See `gh %s --help`, or use the REST API with `gh api`", use, args[0], use)
+		}
+		return cmd.Help()
+	}, FParseErrWhitelist: cobra.FParseErrWhitelist{UnknownFlags: true}}
 }
 
 func outputFlags(cmd *cobra.Command, o *output) {
@@ -486,7 +540,7 @@ func (c *client) prChecks() *cobra.Command {
 			failed, pending := 0, 0
 			for _, k := range checks {
 				switch k.Bucket() {
-				case "fail", "cancel":
+				case "fail":
 					failed++
 				case "pending":
 					pending++
@@ -498,7 +552,7 @@ func (c *client) prChecks() *cobra.Command {
 				}
 				continue
 			}
-			if err := c.showChecks(ctx, o, checks); err != nil {
+			if err := c.showChecks(ctx, o, checks); err != nil || len(o.fields) > 0 {
 				return err
 			}
 			// gh's own codes: 1 for a failed check, 8 for one still running.
@@ -529,7 +583,7 @@ func (c *client) showChecks(ctx context.Context, o output, checks []check) error
 		val := func(v any) func() (any, error) { return func() (any, error) { return v, nil } }
 		row, err := pick(o.fields, map[string]func() (any, error){
 			"name": val(k.Name), "bucket": val(k.Bucket()), "state": val(k.state()), "link": val(k.Link), "workflow": val(k.Workflow),
-			"startedAt": val(k.StartedAt), "completedAt": val(k.CompletedAt), "description": val(""), "event": val(""),
+			"startedAt": val(k.StartedAt), "completedAt": val(k.CompletedAt), "description": val(""), "event": val(k.event),
 		})
 		if err != nil {
 			return err
@@ -609,6 +663,9 @@ func (c *client) prMerge() *cobra.Command {
 		}
 		// Gone already is what was asked for (GitHub answers 422).
 		fmt.Fprintf(c.Stderr, "✓ Deleted remote branch %s\n", branch)
+		if c.repoFlag == "" && !c.elsewhere {
+			c.leaveBranch(ctx, branch, str(p, "base", "ref"))
+		}
 		return nil
 	}}
 	f := cmd.Flags()
@@ -625,6 +682,57 @@ func (c *client) prMerge() *cobra.Command {
 	_ = f.MarkHidden("auto")
 	_ = f.MarkHidden("admin")
 	return cmd
+}
+
+// leaveBranch deletes the merged branch here too, from the updated base when it
+// is the one checked out. The merge stands whatever happens, so a step that
+// fails is only said.
+func (c *client) leaveBranch(ctx context.Context, branch, base string) {
+	if _, err := c.Git(ctx, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err != nil {
+		return
+	}
+	if current, _ := c.currentBranch(ctx); current == branch {
+		if _, err := c.Git(ctx, "checkout", "--quiet", base); err != nil {
+			fmt.Fprintf(c.Stderr, "! Still on %s, which is merged: %s could not be checked out\n", branch, base)
+			return
+		}
+		if _, err := c.Git(ctx, "pull", "--quiet", "--ff-only", "origin", base); err != nil {
+			fmt.Fprintf(c.Stderr, "! Switched to %s, but it could not be brought up to date\n", base)
+		}
+	}
+	if _, err := c.Git(ctx, "branch", "--quiet", "-D", "--", branch); err != nil {
+		fmt.Fprintf(c.Stderr, "! Local branch %s was not deleted\n", branch)
+		return
+	}
+	fmt.Fprintf(c.Stderr, "✓ Deleted local branch %s\n", branch)
+}
+
+func (c *client) prCheckout() *cobra.Command {
+	return &cobra.Command{Use: "checkout <number|url|branch>", Aliases: []string{"co"}, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+		ctx := cmd.Context()
+		p, err := c.pull(ctx, args)
+		if err != nil {
+			return err
+		}
+		branch := str(p, "head", "ref")
+		if from, to := str(p, "head", "repo", "full_name"), str(p, "base", "repo", "full_name"); from != to {
+			return fmt.Errorf("pull request #%d comes from another repository, %s: this gh checks out branches of its own", num(p, "number"), from)
+		}
+		if branch == "" || strings.HasPrefix(branch, "-") {
+			return fmt.Errorf("the branch %q can't be checked out", branch)
+		}
+		if _, err := c.Git(ctx, "fetch", "--quiet", "origin", "+refs/heads/"+branch+":refs/remotes/origin/"+branch); err != nil {
+			return fmt.Errorf("fetching %s: %w", branch, err)
+		}
+		if _, err := c.Git(ctx, "checkout", "--quiet", branch); err != nil {
+			return fmt.Errorf("checking out %s: %w", branch, err)
+		}
+		if _, err := c.Git(ctx, "merge", "--quiet", "--ff-only", "refs/remotes/origin/"+branch); err != nil {
+			return fmt.Errorf("on %s, but it could not be brought up to date: %w", branch, err)
+		}
+		fmt.Fprintf(c.Stderr, "✓ On branch %s\n", branch)
+		return nil
+	}}
 }
 
 func (c *client) prComment() *cobra.Command {

@@ -4,17 +4,27 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
 func TestBase(t *testing.T) {
+	t.Setenv("ORUN_TOKEN_FILE", "")
+	t.Setenv("ORUN_SESSION_TOKEN", "obp_pass")
+	t.Setenv("GIT_CONFIG_COUNT", "0")
 	t.Setenv(BaseEnv, "")
-	if Base() != DefaultBase {
-		t.Fatalf("got %s", Base())
+	if Base() != DefaultBase || GatewayEnv() != nil {
+		t.Fatalf("got %s %v", Base(), GatewayEnv())
 	}
 	t.Setenv(BaseEnv, " http://git.orun.internal/github/ ")
-	if Base() != "http://git.orun.internal/github" {
-		t.Fatalf("got %s", Base())
+	given := strings.Join(GatewayEnv(), "\n")
+	if Base() != "http://git.orun.internal/github" || !strings.Contains(given, "ORUN_SESSION_TOKEN=obp_pass") || !strings.Contains(given, "GIT_CONFIG_COUNT=0") || !strings.Contains(given, BaseEnv+"=") || strings.Contains(given, "PATH=") {
+		t.Fatalf("got %s %v", Base(), GatewayEnv())
+	}
+	// Set for flows from an Enterprise server: every other call stays put.
+	t.Setenv("ORUN_SESSION_TOKEN", "")
+	if Base() != DefaultBase || GatewayEnv() != nil {
+		t.Fatalf("got %s %v", Base(), GatewayEnv())
 	}
 }
 

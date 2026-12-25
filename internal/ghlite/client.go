@@ -55,8 +55,9 @@ func (e *apiError) Error() string { return fmt.Sprintf("%s (HTTP %d)", e.Message
 
 type client struct {
 	Deps
-	repoFlag string
-	repo     string // owner/name, once asked for
+	repoFlag  string
+	elsewhere bool   // the pull request was named by its address
+	repo      string // owner/name, once asked for
 }
 
 const maxBody = 64 << 20
@@ -65,6 +66,8 @@ const maxBody = 64 << 20
 // under it (a next page).
 func (c *client) send(ctx context.Context, method, path string, headers map[string]string, body []byte) ([]byte, http.Header, error) {
 	base := githubapi.Base()
+	// An address from GitHub's own answers names GitHub, not the gateway.
+	path = strings.TrimPrefix(path, githubapi.DefaultBase+"/")
 	target := path
 	if strings.HasPrefix(path, "https://") || strings.HasPrefix(path, "http://") {
 		if !strings.HasPrefix(path, base+"/") {
@@ -295,8 +298,9 @@ func (c *client) printRaw(ctx context.Context, jq string, raw []byte) error {
 	if err != nil {
 		return errors.New("--jq needs the jq command, which isn't installed here: read the output of --json another way")
 	}
-	// In brackets, so an expression that starts with a dash is no option.
-	cmd := exec.CommandContext(ctx, bin, "-r", "("+jq+"\n)")
+	// As gh prints it: a line for each value, text bare, null empty. It starts
+	// with a bracket, so an expression that starts with a dash is no option.
+	cmd := exec.CommandContext(ctx, bin, "-rc", "(("+jq+"\n) | if . == null then \"\" else . end)")
 	cmd.Stdin = bytes.NewReader(raw)
 	cmd.Stdout = c.Stdout
 	cmd.Stderr = c.Stderr

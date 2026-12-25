@@ -63,6 +63,14 @@ func IsRemoteRef(ref string) bool {
 		strings.HasPrefix(ref, "http://")
 }
 
+// githubAPIBase is overridable for tests (and GHES) via ORUN_GITHUB_API_URL.
+func githubAPIBase() string {
+	if v := strings.TrimSpace(os.Getenv(githubapi.BaseEnv)); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	return githubapi.DefaultBase
+}
+
 func githubToken() string {
 	if pass, ok := githubapi.GatewayPass(); ok {
 		return pass
@@ -151,7 +159,7 @@ func FetchRemote(ctx context.Context, ref string) (string, *SourceMeta, func(), 
 	if ambient != "" {
 		headers["Authorization"] = "Bearer " + ambient
 	}
-	fileURL := fmt.Sprintf("%s/repos/%s/contents/%s", githubapi.Base(), repo, strings.TrimPrefix(path, "/"))
+	fileURL := fmt.Sprintf("%s/repos/%s/contents/%s", githubAPIBase(), repo, strings.TrimPrefix(path, "/"))
 	if gitRef != "" {
 		fileURL += "?ref=" + gitRef
 	}
@@ -204,7 +212,7 @@ func FetchRemote(ctx context.Context, ref string) (string, *SourceMeta, func(), 
 	if ambient != "" {
 		shaHeaders["Authorization"] = "Bearer " + ambient
 	}
-	if shaBody, shaErr := get(fmt.Sprintf("%s/repos/%s/commits/%s", githubapi.Base(), repo, shaRef), shaHeaders); shaErr == nil {
+	if shaBody, shaErr := get(fmt.Sprintf("%s/repos/%s/commits/%s", githubAPIBase(), repo, shaRef), shaHeaders); shaErr == nil {
 		var commit struct {
 			SHA string `json:"sha"`
 		}
