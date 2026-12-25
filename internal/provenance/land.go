@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"sort"
@@ -537,7 +538,7 @@ func (p *Pen) apiJSON(ctx context.Context, method, path, token string, body []by
 func (p *Pen) apiOnce(ctx context.Context, method, path, token string, body []byte, out any) (int, error) {
 	apiBase := p.APIBase
 	if apiBase == "" {
-		apiBase = "https://api.github.com"
+		apiBase = githubapi.Base()
 	}
 	var reader io.Reader
 	if body != nil {
@@ -592,7 +593,7 @@ func (p *Pen) apiOnce(ctx context.Context, method, path, token string, body []by
 
 // originRepo resolves owner/repo from the origin remote.
 func (p *Pen) originRepo(ctx context.Context) (string, string, error) {
-	remote, err := p.git(ctx, "remote", "get-url", "origin")
+	remote, err := p.git(ctx, githubapi.OriginURLArgs()...)
 	if err != nil {
 		return "", "", err
 	}

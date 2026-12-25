@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -210,7 +211,7 @@ func wireOrigin(ctx context.Context, dir, owner, name string) (string, error) {
 			return "", fmt.Errorf("configuring the platform credential helper: %w", err)
 		}
 	}
-	if url, err := g.run(ctx, "remote", "get-url", "origin"); err == nil {
+	if url, err := g.run(ctx, githubapi.OriginURLArgs()...); err == nil {
 		return url, nil
 	}
 	url := originURL(owner, name)

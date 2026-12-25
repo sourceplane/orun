@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"net/http"
 	"os"
 	"os/exec"
@@ -34,6 +35,9 @@ var githubRemoteRe = regexp.MustCompile(`github\.com[:/]+([^/]+)/([^/]+?)(?:\.gi
 // conventional env vars first, then a best-effort `gh auth token` (the gh CLI
 // keychain) — absent both, empty (public repos still resolve anonymously).
 func githubTokenFromEnv() string {
+	if pass, ok := githubapi.GatewayPass(); ok {
+		return pass
+	}
 	for _, k := range []string{"GITHUB_TOKEN", "GH_TOKEN"} {
 		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
 			return v
@@ -61,7 +65,7 @@ func ResolveGitHubRepoIdentity(ctx context.Context, remoteURL string) (*GitHubRe
 	owner, name := m[1], m[2]
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"https://api.github.com/repos/"+owner+"/"+name, nil)
+		githubapi.Base()+"/repos/"+owner+"/"+name, nil)
 	if err != nil {
 		return nil, err
 	}

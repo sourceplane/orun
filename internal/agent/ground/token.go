@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"os"
@@ -263,6 +264,10 @@ func WriteSessionToken(path, token string) error {
 // happens once per token lifetime — which is what lets a build that waits an
 // hour on CI keep a credential that expires in one.
 func RepoTokenFromEnv(ctx context.Context, getenv func(string) string) (string, error) {
+	// Through the gateway the box is given none, and its pass is the credential.
+	if pass, ok := githubapi.GatewayPass(); ok {
+		return pass, nil
+	}
 	session, err := SessionFromEnv(getenv)
 	if err != nil {
 		return "", err
