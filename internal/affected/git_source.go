@@ -56,6 +56,11 @@ func (g GitChangeSource) ChangedPaths(ctx context.Context) ([]string, IntentChan
 	return files, ic, nil
 }
 
+// RepositoryPaths names every changed file relative to the repository's root.
+func (g GitChangeSource) RepositoryPaths(context.Context) ([]string, error) {
+	return git.NewChangeDetectorWithOptions(g.Options).GetChangedFilesAtRoot()
+}
+
 // intentInFiles reports whether the (normalized) intent path is among the
 // changed files, matching the legacy isIntentPathChanged: an exact match or a
 // basename match (handles relative/absolute discovery paths).

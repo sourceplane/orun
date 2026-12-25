@@ -83,6 +83,22 @@ func (cd *ChangeDetector) GetChangedFiles() ([]string, error) {
 	return []string{}, nil
 }
 
+// GetChangedFilesAtRoot returns every changed file in the repository, relative
+// to its root, so files outside Dir are in it. It is empty when the caller named
+// the files (Files), and outside a repository.
+func (cd *ChangeDetector) GetChangedFilesAtRoot() ([]string, error) {
+	options := cd.options
+	if len(options.Files) > 0 {
+		return []string{}, nil
+	}
+	root := strings.TrimSpace(runGitOutput(options.Dir, "rev-parse", "--show-toplevel"))
+	if root == "" {
+		return []string{}, nil
+	}
+	options.Dir = root
+	return NewChangeDetectorWithOptions(options).GetChangedFiles()
+}
+
 func getUncommittedFiles(dir string) []string {
 	unstaged := parseGitOutput(dir, "diff", "--name-only", "--no-renames", "--relative", "HEAD", ".")
 	staged := parseGitOutput(dir, "diff", "--cached", "--name-only", "--no-renames", "--relative")
