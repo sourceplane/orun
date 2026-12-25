@@ -67,6 +67,14 @@ type ChangeSource interface {
 	ChangedPaths(ctx context.Context) (files []string, intent IntentChange, err error)
 }
 
+// RepositoryPaths is a ChangeSource that can also name every changed file
+// relative to the repository's root. spec.change.inputs globs are written that
+// way, and may name files outside the intent's directory, which ChangedPaths
+// leaves out when the intent sits in a subfolder.
+type RepositoryPaths interface {
+	RepositoryPaths(ctx context.Context) ([]string, error)
+}
+
 // ExplainEntry is one provenance record for --explain.
 type ExplainEntry struct {
 	Component string // component key ("" for a non-component note)
@@ -147,6 +155,23 @@ func (d *Detector) Detect(ctx context.Context, src ChangeSource) (Result, error)
 			if !directly[m.componentKey] {
 				directly[m.componentKey] = true
 				explain = append(explain, ExplainEntry{Component: m.componentKey, Reason: "change.inputs glob " + m.pattern + " matched: " + f})
+			}
+		}
+	}
+
+	// 1c. The same globs against repository-root paths, which is how they are
+	// documented. With the intent at the root both lists are the same.
+	if src, ok := src.(RepositoryPaths); ok && len(idx.inputRules) > 0 {
+		rootFiles, err := src.RepositoryPaths(ctx)
+		if err != nil {
+			return Result{}, err
+		}
+		for _, f := range rootFiles {
+			for _, m := range idx.inputMatches(normPath(f)) {
+				if !directly[m.componentKey] {
+					directly[m.componentKey] = true
+					explain = append(explain, ExplainEntry{Component: m.componentKey, Reason: "change.inputs glob " + m.pattern + " matched: " + f})
+				}
 			}
 		}
 	}
