@@ -15,6 +15,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"os"
 	"strings"
@@ -56,6 +57,10 @@ func runGitCredential(cmd *cobra.Command, op string) error {
 	}
 
 	req := parseCredentialRequest(cmd.InOrStdin())
+	if _, ok := githubapi.GatewayPass(); ok {
+		// git reaches GitHub through the gateway, which holds the credential.
+		return nil
+	}
 	session, err := ground.SessionFromEnv(os.Getenv)
 	if err != nil {
 		// Not a grounded session: print nothing so git falls through to its

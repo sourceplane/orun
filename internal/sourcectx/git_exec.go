@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,7 +123,7 @@ func (execGit) Tag(ctx context.Context, workspacePath string) (string, error) {
 
 // RemoteURL returns the URL of `origin`, "" if no `origin` remote.
 func (execGit) RemoteURL(ctx context.Context, workspacePath string) (string, error) {
-	out, err := runGit(ctx, workspacePath, "remote", "get-url", "origin")
+	out, err := runGit(ctx, workspacePath, githubapi.OriginURLArgs()...)
 	if err != nil {
 		return "", nil
 	}

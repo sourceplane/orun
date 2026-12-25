@@ -10,6 +10,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -74,7 +75,7 @@ func specTitleFor(content string) string {
 // basename — display data, never a credential, so a best guess is honest as
 // long as it is stable.
 func specRepoIdentity(repoRoot string) string {
-	origin, err := gitOutIn(repoRoot, "remote", "get-url", "origin")
+	origin, err := gitOutIn(repoRoot, githubapi.OriginURLArgs()...)
 	if err == nil {
 		url := strings.TrimSuffix(strings.TrimSpace(origin), ".git")
 		// https://host/owner/name or git@host:owner/name

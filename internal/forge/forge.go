@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"sort"
@@ -46,7 +47,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 func (c *Client) once(ctx context.Context, method, path string, body []byte, out any) (int, error) {
 	base := c.APIBase
 	if base == "" {
-		base = "https://api.github.com"
+		base = githubapi.Base()
 	}
 	var reader io.Reader
 	if body != nil {

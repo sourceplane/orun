@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"os/exec"
@@ -114,7 +115,7 @@ func (p *Pen) Open(ctx context.Context, req OpenRequest) (*OpenResult, error) {
 		return nil, err
 	}
 
-	remote, err := p.git(ctx, "remote", "get-url", "origin")
+	remote, err := p.git(ctx, githubapi.OriginURLArgs()...)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +156,7 @@ func (p *Pen) Open(ctx context.Context, req OpenRequest) (*OpenResult, error) {
 	})
 	apiBase := p.APIBase
 	if apiBase == "" {
-		apiBase = "https://api.github.com"
+		apiBase = githubapi.Base()
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		fmt.Sprintf("%s/repos/%s/%s/pulls", apiBase, owner, repo), bytes.NewReader(payload))

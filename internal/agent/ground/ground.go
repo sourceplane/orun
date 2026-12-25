@@ -19,6 +19,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"os"
 	"os/exec"
@@ -232,7 +233,7 @@ func classifyWorkdir(ctx context.Context, dir, remote string) (resume bool, err 
 	if _, serr := os.Stat(filepath.Join(dir, ".git")); serr != nil {
 		return false, stageErr(StagePrepare, fmt.Errorf("workdir %s is non-empty but not a git repository — refusing to reuse it", dir))
 	}
-	origin, gerr := runGit(ctx, dir, "remote", "get-url", "origin")
+	origin, gerr := runGit(ctx, dir, githubapi.OriginURLArgs()...)
 	if gerr != nil {
 		return false, stageErr(StagePrepare, fmt.Errorf("workdir %s has no origin remote — refusing to reuse it", dir))
 	}

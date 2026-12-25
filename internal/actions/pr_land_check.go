@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -206,7 +207,7 @@ func landingEventFor(ctx context.Context, g gitDir, base, task, slug, title stri
 	default:
 		ev.headRef = provenance.BranchName(task, title)
 	}
-	if remote, err := g.run(ctx, "remote", "get-url", "origin"); err == nil {
+	if remote, err := g.run(ctx, githubapi.OriginURLArgs()...); err == nil {
 		ev.repo = repoOfRemote(remote)
 	}
 	return ev, nil
