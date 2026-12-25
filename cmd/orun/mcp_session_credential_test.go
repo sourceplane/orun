@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/sourceplane/orun/internal/remotestate"
 	"github.com/sourceplane/orun/internal/testfx/homefx"
 )
 
@@ -70,7 +73,40 @@ func TestAMissingSessionTokenFileIsReported(t *testing.T) {
 	if rep.authState != "error" || !strings.Contains(rep.authDetail, "ORUN_TOKEN_FILE") {
 		t.Errorf("auth = %q (%q), want an error naming ORUN_TOKEN_FILE", rep.authState, rep.authDetail)
 	}
+	// The file wins over a stored login, so a login is not the fix.
+	rep.penMounted = false
+	for _, said := range []string{rep.connectionInfo().Fix, mcpServeLine(rep)} {
+		if strings.Contains(said, "auth login") || !strings.Contains(said, "ORUN_TOKEN_FILE") {
+			t.Errorf("advice %q, want it to name ORUN_TOKEN_FILE and not a login", said)
+		}
+	}
 	if src, check := doctorAuth(context.Background(), "https://api.example.test", "ws_1"); src != nil || check.ok {
 		t.Errorf("doctor passed a missing token file: %+v", check)
+	}
+}
+
+// The profile route answers only to a browser session. Probing it made the
+// doctor report "the credential was rejected" for a credential that works.
+func TestDoctorProbesARouteThatAnswersAnyCredential(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/v1/identity/me" && r.Header.Get("Authorization") == "Bearer rotated-token" {
+			_, _ = w.Write([]byte(`{"data":{"subjectId":"sp_1","displayName":null}}`))
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":{"code":"unauthenticated","message":"Invalid token format"}}`))
+	}))
+	defer api.Close()
+
+	probe := func(token string) doctorCheck {
+		client := remotestate.NewClientWithScope(api.URL, "test", remotestate.NewStaticTokenSource(token), remotestate.Scope{OrgID: "ws_1"})
+		return doctorBackendProbes(context.Background(), client, api.URL)[0]
+	}
+	if check := probe("rotated-token"); !check.ok {
+		t.Errorf("a working credential was reported as failing: %s", check.line)
+	}
+	if check := probe("dead-token"); check.ok {
+		t.Error("a dead credential passed")
 	}
 }

@@ -65,18 +65,18 @@ func TestDoctorPathMismatch(t *testing.T) {
 // a platform route reads as "not an Orun Cloud API endpoint"; auth codes
 // point at login; the same 404 on the work route is NOT over-claimed.
 func TestClassifyDoctorProbe(t *testing.T) {
-	if c := classifyDoctorProbe("platform API", "GET /v1/auth/profile", nil, true); !c.ok || !strings.HasSuffix(c.line, "→ ok") {
+	if c := classifyDoctorProbe("platform API", "GET /v1/identity/me", nil, true); !c.ok || !strings.HasSuffix(c.line, "→ ok") {
 		t.Errorf("nil error must pass: %+v", c)
 	}
 
 	notFound := &remotestate.APIError{Code: "not_found", Message: "no such route", Status: 404}
-	c := classifyDoctorProbe("platform API", "GET /v1/auth/profile", notFound, true)
+	c := classifyDoctorProbe("platform API", "GET /v1/identity/me", notFound, true)
 	if c.ok || !strings.Contains(c.line, "not an Orun Cloud API endpoint") {
 		t.Errorf("platform 404 must flag the wrong backend: %+v", c)
 	}
 	// The legacy backend's status-derived spelling classifies the same way.
 	legacy := &remotestate.APIError{Code: "NOT_FOUND", Message: "server returned status 404", Status: 404}
-	if c := classifyDoctorProbe("platform API", "GET /v1/auth/profile", legacy, true); !strings.Contains(c.line, "not an Orun Cloud API endpoint") {
+	if c := classifyDoctorProbe("platform API", "GET /v1/identity/me", legacy, true); !strings.Contains(c.line, "not an Orun Cloud API endpoint") {
 		t.Errorf("legacy NOT_FOUND must flag the wrong backend: %+v", c)
 	}
 	// A non-platform-route 404 is not over-claimed as a wrong backend.
@@ -85,11 +85,11 @@ func TestClassifyDoctorProbe(t *testing.T) {
 	}
 
 	authErr := &remotestate.APIError{Code: "unauthorized", Message: "bad token", Status: 401}
-	if c := classifyDoctorProbe("platform API", "GET /v1/auth/profile", authErr, true); c.ok || !strings.Contains(c.line, "orun auth login") {
+	if c := classifyDoctorProbe("platform API", "GET /v1/identity/me", authErr, true); c.ok || !strings.Contains(c.line, "orun auth login") {
 		t.Errorf("auth rejection must point at login: %+v", c)
 	}
 
-	if c := classifyDoctorProbe("platform API", "GET /v1/auth/profile", fmt.Errorf("dial tcp: connection refused"), true); c.ok || !strings.Contains(c.line, "unreachable") {
+	if c := classifyDoctorProbe("platform API", "GET /v1/identity/me", fmt.Errorf("dial tcp: connection refused"), true); c.ok || !strings.Contains(c.line, "unreachable") {
 		t.Errorf("a transport error must read as unreachable: %+v", c)
 	}
 }

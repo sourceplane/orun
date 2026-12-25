@@ -282,17 +282,19 @@ func resolveDoctorWorkspace(flagWS, envWS, intentWS, linkWS string) (value, sour
 	return "", ""
 }
 
-// doctorBackendProbes GETs one platform route (/v1/auth/profile — every
-// Orun Cloud api-edge serves it) with the resolved credential and
-// classifies the answer. Since WT2 the platform plane is the serve's only
+// doctorBackendProbes GETs one platform route (/v1/identity/me — every
+// Orun Cloud api-edge serves it, to any credential) with the resolved
+// credential and classifies the answer. Not /v1/auth/profile: that answers
+// only to a browser session, so the doctor called every CLI login and every
+// agent session's credential rejected. Since WT2 the platform plane is the serve's only
 // cloud-backed plane; the pen is reported by doctorPen.
 func doctorBackendProbes(ctx context.Context, client *remotestate.Client, backendURL string) []doctorCheck {
-	_, perr := client.GetAuthProfile(ctx)
-	return []doctorCheck{classifyDoctorProbe("platform API", "GET "+backendURL+"/v1/auth/profile", perr, true)}
+	_, perr := client.GetIdentityMe(ctx)
+	return []doctorCheck{classifyDoctorProbe("platform API", "GET "+backendURL+"/v1/identity/me", perr, true)}
 }
 
 // classifyDoctorProbe turns one probe result into a row. platformRoute
-// flags not_found specially: /v1/auth/profile exists on every Orun Cloud
+// flags not_found specially: /v1/identity/me exists on every Orun Cloud
 // api-edge, so a 404 there means the configured URL is not an Orun Cloud
 // API endpoint at all (the legacy state backend's unhelpful NOT_FOUND —
 // the field evaluation's most misleading failure).

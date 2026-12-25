@@ -203,6 +203,9 @@ func (r mcpMountReport) connectionInfo() mcpserve.ConnectionInfo {
 	switch {
 	case r.backendURL == "":
 		info.Fix = "set ORUN_BACKEND_URL or run `orun auth login`"
+	case r.authSource == "ORUN_TOKEN_FILE" && r.authState != "ok":
+		// The file wins over a stored login, so logging in would change nothing.
+		info.Fix = "the credential file named by ORUN_TOKEN_FILE could not be read; restart the session, or unset ORUN_TOKEN_FILE outside one"
 	case r.authState != "ok":
 		info.Fix = "run `orun auth login`"
 	}
@@ -242,6 +245,8 @@ func mcpServeLine(r mcpMountReport) string {
 		return "orun MCP serving on stdio (pen tools only — " + r.platformReason + ")"
 	case r.backendURL == "":
 		return "orun MCP serving on stdio (degraded: no backend URL — set ORUN_BACKEND_URL or run `orun auth login`; only connection_info is available)"
+	case r.authSource == "ORUN_TOKEN_FILE":
+		return "orun MCP serving on stdio (degraded: " + r.authDetail + "; only connection_info is available)"
 	default:
 		return "orun MCP serving on stdio (degraded: not logged in — run `orun auth login`; only connection_info is available)"
 	}
