@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -59,8 +61,12 @@ func splitNul(s string) []string {
 // skipped reports a path a snapshot never carries.
 func skipped(p string) bool {
 	return p == "node_modules" || strings.HasPrefix(p, "node_modules/") || strings.Contains(p, "/node_modules/") ||
-		strings.HasPrefix(p, ".orun/") || strings.HasPrefix(p, ".git/") || holdsSecrets(p)
+		strings.HasPrefix(p, ".orun/") || strings.HasPrefix(p, ".git/")
 }
+
+// leftOut holds the files already named in the log: a snapshot runs every
+// few seconds.
+var leftOut sync.Map
 
 // holdsSecrets reports a file that by its name holds credentials. git's ignore
 // rules usually leave these out already; a repository that lacks the rule, or
@@ -68,8 +74,8 @@ func skipped(p string) bool {
 // examples people commit beside them are carried.
 func holdsSecrets(p string) bool {
 	name := strings.ToLower(path.Base(p))
-	for _, example := range []string{".example", ".sample", ".template", ".dist"} {
-		if strings.HasSuffix(name, example) {
+	for _, plain := range []string{".example", ".sample", ".template", ".dist", ".schema", ".md", ".ts", ".js"} {
+		if strings.HasSuffix(name, plain) {
 			return false
 		}
 	}
@@ -79,7 +85,7 @@ func holdsSecrets(p string) bool {
 		}
 	}
 	switch path.Ext(name) {
-	case ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".tfstate":
+	case ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".tfstate", ".env":
 		return true
 	}
 	switch name {
@@ -130,6 +136,13 @@ func buildSnapshot(ctx context.Context, dir string) (*built, error) {
 	seen := map[string]bool{}
 	for _, p := range splitNul(changed) {
 		if seen[p] || gone[p] || skipped(p) {
+			continue
+		}
+		if holdsSecrets(p) {
+			seen[p] = true
+			if _, said := leftOut.LoadOrStore(filepath.Join(dir, p), true); !said {
+				log.Printf("session state: %s is left out, its name says it holds credentials", p)
+			}
 			continue
 		}
 		seen[p] = true

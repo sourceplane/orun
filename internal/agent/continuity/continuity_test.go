@@ -435,16 +435,45 @@ func tarNames(t *testing.T, data []byte) map[string]bool {
 
 func TestSnapshotLeavesCredentialFilesOut(t *testing.T) {
 	for _, p := range []string{
-		".env", ".env.local", "apps/api/.env.production", ".dev.vars", "apps/api/.dev.vars.stage",
+		".env", ".env.local", "prod.env", "apps/api/.env.production", ".dev.vars", "apps/api/.dev.vars.stage",
 		"certs/server.pem", "server.KEY", "id_ed25519", "infra/terraform.tfstate", "infra/terraform.tfstate.backup", ".netrc",
 	} {
-		if !skipped(p) {
+		if !holdsSecrets(p) {
 			t.Errorf("%s would be carried", p)
 		}
 	}
-	for _, p := range []string{".env.example", ".dev.vars.example", "src/env.ts", "src/key.go", ".environment", "docs/keys.md", ".npmrc"} {
-		if skipped(p) {
+	for _, p := range []string{".env.example", ".env.schema", ".env.d.ts", ".dev.vars.example", "src/env.ts", "src/key.go", ".environment", "docs/keys.md", ".npmrc"} {
+		if holdsSecrets(p) {
 			t.Errorf("%s would be left out", p)
 		}
+	}
+}
+
+func TestSnapshotCarriesTheDeletionOfACredentialFile(t *testing.T) {
+	dir := repo(t)
+	for name, body := range map[string]string{"server.pem": "canary\n", ".dev.vars": "canary\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "--quiet", "-m", "tracked credentials")
+	clean := t.TempDir()
+	run(t, clean, "clone", "--quiet", dir, ".")
+	_ = os.Remove(filepath.Join(dir, "server.pem"))
+	_ = os.WriteFile(filepath.Join(dir, ".dev.vars"), []byte("canary changed\n"), 0o644)
+
+	b, err := buildSnapshot(context.Background(), dir)
+	if err != nil || b == nil {
+		t.Fatalf("buildSnapshot = %v, %v", b, err)
+	}
+	if tarNames(t, b.data)[".dev.vars"] {
+		t.Error("snapshot carries .dev.vars")
+	}
+	if _, err := applySnapshot(clean, b.data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(clean, "server.pem")); !os.IsNotExist(err) {
+		t.Error("the deleted server.pem came back")
 	}
 }
