@@ -16,6 +16,10 @@
 baselines that evolve like code. Ground your agents in them. Let the runner
 verify, plan, and execute.**
 
+orun is an open-source
+[intent compiler](https://sourceplane.ai/blog/what-is-an-intent-compiler): it
+turns what you declare into a plan you can review before anything runs.
+
 Every platform has standards: how a service is shaped, how Terraform is
 applied, what may ship to production and in what order. Most of them live in
 wikis, review comments, and the heads of a few people, so they drift, and a
