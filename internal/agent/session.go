@@ -20,6 +20,7 @@ type SessionLog struct {
 	segments  []string // sealed segment ids, in order
 	prev      string
 	observe   func(SessionEvent)
+	hide      *Hider
 }
 
 // NewSessionLog starts a log for a session (id must be "as_"-prefixed).
@@ -31,6 +32,9 @@ func NewSessionLog(sessionID string) *SessionLog {
 // visibility). Nil clears it.
 func (l *SessionLog) Observe(fn func(SessionEvent)) { l.observe = fn }
 
+// Hide sets what is taken out of every payload before it is recorded.
+func (l *SessionLog) Hide(h *Hider) { l.hide = h }
+
 // Append records one event, allocating its seq. kind must be in the closed
 // vocabulary (nodes.ValidSessionEventKind); an unknown kind is dropped rather
 // than corrupting the log — callers map driver events through EventToSession.
@@ -38,6 +42,7 @@ func (l *SessionLog) Append(kind string, payload map[string]any, ref string) {
 	if !nodes.ValidSessionEventKind(kind) {
 		return
 	}
+	payload = l.hide.Payload(payload)
 	l.pending = append(l.pending, nodes.AgentSessionEvent{
 		Seq:     l.seq,
 		Kind:    kind,
