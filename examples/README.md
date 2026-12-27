@@ -38,3 +38,9 @@ cd acme-shop && orun plan
 ```
 
 See [`saas-baseline/README.md`](saas-baseline/README.md).
+
+## agents-md-monorepo: which AGENTS.md files a coding tool loads
+
+[`agents-md-monorepo/`](agents-md-monorepo/) is a three-file `AGENTS.md`
+monorepo and a probe that shows which of the files Claude Code, Codex, Gemini
+CLI and OpenCode send to their model. It is separate from the sample above.
