@@ -1,0 +1,18 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ComponentSchema
+metadata:
+  name: web-service-component
+spec:
+  type: web-service
+  schema:
+    $schema: http://json-schema.org/draft-07/schema#
+    type: object
+    required: [name, type, parameters]
+    properties:
+      parameters:
+        type: object
+        required: [port, healthPath]
+        properties:
+          port: { type: integer, minimum: 1024, maximum: 65535 }
+          healthPath: { type: string, pattern: "^/[a-z0-9/_-]+$" }
+        additionalProperties: false

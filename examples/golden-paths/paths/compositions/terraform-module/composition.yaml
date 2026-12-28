@@ -1,0 +1,18 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: Composition
+metadata:
+  name: terraform-module
+spec:
+  type: terraform-module
+  description: Format, validate, test and package a Terraform module
+  schemaRef: { name: terraform-module-component }
+  defaultJob: ship
+  defaultProfile: verify
+  jobs:
+    - name: ship
+      templateRef: { name: terraform-module-ship }
+  profiles:
+    - name: verify
+      profileRef: { name: terraform-module-verify }
+    - name: release
+      profileRef: { name: terraform-module-release }

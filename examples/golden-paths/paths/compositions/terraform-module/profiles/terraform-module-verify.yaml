@@ -1,0 +1,8 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ExecutionProfile
+metadata:
+  name: terraform-module-verify
+spec:
+  jobs:
+    ship:
+      includeCapabilities: [module.fmt, module.init, module.validate, module.test]

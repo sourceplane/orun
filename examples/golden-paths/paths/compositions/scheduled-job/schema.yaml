@@ -1,0 +1,22 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ComponentSchema
+metadata:
+  name: scheduled-job-component
+spec:
+  type: scheduled-job
+  schema:
+    $schema: http://json-schema.org/draft-07/schema#
+    type: object
+    required: [name, type, parameters]
+    properties:
+      parameters:
+        type: object
+        required: [schedule, timeZone, timeoutSeconds, image]
+        properties:
+          # Five cron fields; the minute must be a number, so at most once an hour.
+          schedule: { type: string, pattern: "^[0-5]?[0-9]( [0-9*/,-]+){4}$" }
+          timeZone: { type: string, minLength: 1 }
+          timeoutSeconds: { type: integer, minimum: 60, maximum: 3600 }
+          # A tag is required, and it may not be "latest".
+          image: { type: string, pattern: ":[A-Za-z0-9._-]+$", not: { pattern: ":latest$" } }
+        additionalProperties: false

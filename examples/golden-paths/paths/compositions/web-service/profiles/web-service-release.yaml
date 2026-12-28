@@ -1,0 +1,8 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ExecutionProfile
+metadata:
+  name: web-service-release
+spec:
+  jobs:
+    ship:
+      includeCapabilities: [service.test, service.build, service.smoke, service.package]

@@ -1,0 +1,56 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: JobTemplate
+metadata:
+  name: scheduled-job-ship
+spec:
+  description: Test a scheduled job, prove it is safe to re-run, and render its CronJob
+  timeout: 10m
+  capabilities: [job.test, job.rerun, job.render, job.package]
+  steps:
+    - id: test
+      name: test
+      capability: job.test
+      run: node --test
+    - id: rerun
+      name: rerun
+      capability: job.rerun
+      shell: bash
+      run: |
+        # Schedulers retry. Two runs for one date must leave the same output.
+        set -euo pipefail
+        for n in 1 2; do node job.js --date 2026-01-31 --out out; cp -r out "run$n"; done
+        diff -r run1 run2 && echo "same output on the second run"
+    - id: render
+      name: render
+      capability: job.render
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p dist
+        cat > dist/cronjob.yaml <<'EOF'
+        apiVersion: batch/v1
+        kind: CronJob
+        metadata:
+          name: {{.orun.component.name}}
+          namespace: {{.orun.environment.name}}
+        spec:
+          schedule: "{{.parameters.schedule}}"
+          timeZone: "{{.parameters.timeZone}}"
+          concurrencyPolicy: Forbid
+          startingDeadlineSeconds: 600
+          jobTemplate:
+            spec:
+              backoffLimit: 2
+              activeDeadlineSeconds: {{.parameters.timeoutSeconds}}
+              template:
+                spec:
+                  restartPolicy: Never
+                  containers:
+                    - name: job
+                      image: {{.parameters.image}}
+        EOF
+        cat dist/cronjob.yaml
+    - id: package
+      name: package
+      capability: job.package
+      run: tar czf dist/{{.orun.component.name}}.tgz job.js -C dist cronjob.yaml

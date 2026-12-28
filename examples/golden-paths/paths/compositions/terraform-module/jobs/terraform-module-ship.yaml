@@ -1,0 +1,34 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: JobTemplate
+metadata:
+  name: terraform-module-ship
+spec:
+  description: Format, validate, test and package a Terraform module
+  timeout: 15m
+  capabilities: [module.fmt, module.init, module.validate, module.test, module.package]
+  steps:
+    - id: fmt
+      name: fmt
+      capability: module.fmt
+      run: terraform fmt -check -diff -recursive
+    - id: init
+      name: init
+      capability: module.init
+      run: terraform init -backend=false -input=false -no-color
+    - id: validate
+      name: validate
+      capability: module.validate
+      run: terraform validate -no-color
+    - id: test
+      name: test
+      capability: module.test
+      shell: bash
+      run: |
+        # "terraform test" passes when there are no tests, so ask for one first.
+        set -euo pipefail
+        ls tests/*.tftest.hcl
+        terraform test -no-color
+    - id: package
+      name: package
+      capability: module.package
+      run: mkdir -p dist && tar czf dist/{{.orun.component.name}}-{{.parameters.version}}.tgz *.tf
