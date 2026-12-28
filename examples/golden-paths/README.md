@@ -33,6 +33,7 @@ orun run plan.json
 | `block_public_policy = false` in `modules/private-bucket/main.tf` | the `test` step |
 | Delete `modules/private-bucket/tests` | the `test` step |
 | `schedule: "* * * * *"` in `jobs/nightly-report/component.yaml` | `orun plan` |
+| `schedule: "15 99 * * *"`, an hour that does not exist, in the same file | `orun plan` |
 | `appendFileSync` for `writeFileSync` in `jobs/nightly-report/job.js` | the `rerun` step |
 
 The walkthrough is [Golden path examples](https://orun.dev/docs/learn/golden-path-examples/).
