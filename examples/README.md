@@ -44,3 +44,9 @@ See [`saas-baseline/README.md`](saas-baseline/README.md).
 [`agents-md-monorepo/`](agents-md-monorepo/) is a three-file `AGENTS.md`
 monorepo and a probe that shows which of the files Claude Code, Codex, Gemini
 CLI and OpenCode send to their model. It is separate from the sample above.
+
+## golden-paths: three golden paths to copy
+
+[`golden-paths/`](golden-paths/) has a web service, a Terraform module and a
+scheduled job, each with its schema, its checks and a component that follows
+it. It is self-contained and separate from the sample above.

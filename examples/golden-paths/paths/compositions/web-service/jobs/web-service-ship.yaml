@@ -1,0 +1,38 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: JobTemplate
+metadata:
+  name: web-service-ship
+spec:
+  description: Test, build, smoke-test and package a Node.js web service
+  timeout: 10m
+  capabilities: [service.test, service.build, service.smoke, service.package]
+  steps:
+    - id: test
+      name: test
+      capability: service.test
+      run: node --test
+    - id: build
+      name: build
+      capability: service.build
+      run: mkdir -p dist && cp server.js dist/
+    - id: smoke
+      name: smoke
+      capability: service.smoke
+      shell: bash
+      run: |
+        # Start what was built and ask it for its health, as a load balancer would.
+        set -euo pipefail
+        PORT={{.parameters.port}} node dist/server.js & pid=$!
+        trap 'kill $pid' EXIT
+        url=http://127.0.0.1:{{.parameters.port}}{{.parameters.healthPath}}
+        for _ in $(seq 20); do
+          sleep 0.25
+          kill -0 $pid  # still ours: a busy port must not answer for it
+          if curl -fsS --max-time 2 "$url" 2>/dev/null; then echo " <- $url"; exit 0; fi
+        done
+        echo "no healthy answer from $url" >&2
+        exit 1
+    - id: package
+      name: package
+      capability: service.package
+      run: tar czf dist/{{.orun.component.name}}.tgz -C dist server.js

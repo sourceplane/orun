@@ -1,0 +1,8 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ExecutionProfile
+metadata:
+  name: scheduled-job-release
+spec:
+  jobs:
+    ship:
+      includeCapabilities: [job.test, job.rerun, job.render, job.package]

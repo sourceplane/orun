@@ -1,0 +1,25 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: ComponentSchema
+metadata:
+  name: scheduled-job-component
+spec:
+  type: scheduled-job
+  schema:
+    $schema: http://json-schema.org/draft-07/schema#
+    type: object
+    required: [name, type, parameters]
+    properties:
+      parameters:
+        type: object
+        required: [schedule, timeZone, timeoutSeconds, image]
+        properties:
+          # Minute, hour, day, month, weekday. The minute is one number, so at most
+          # once an hour. The rest: "*" or a list; also "*/6" for hours, "1-5" for weekdays.
+          schedule:
+            type: string
+            pattern: "^[0-5]?[0-9] (\\*(/([1-9]|1[0-9]|2[0-3]))?|(1?[0-9]|2[0-3])(,(1?[0-9]|2[0-3]))*) (\\*|([1-9]|[12][0-9]|3[01])(,([1-9]|[12][0-9]|3[01]))*) (\\*|([1-9]|1[0-2])(,([1-9]|1[0-2]))*) (\\*|1-5|[0-6](,[0-6])*)$"
+          timeZone: { type: string, minLength: 1 }
+          timeoutSeconds: { type: integer, minimum: 60, maximum: 3600 }
+          # A tag is required, and it may not be "latest".
+          image: { type: string, pattern: ":[A-Za-z0-9._-]+$", not: { pattern: ":latest$" } }
+        additionalProperties: false

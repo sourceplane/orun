@@ -1,0 +1,18 @@
+apiVersion: sourceplane.io/v1alpha1
+kind: Composition
+metadata:
+  name: web-service
+spec:
+  type: web-service
+  description: Test, build, smoke-test and package a Node.js web service
+  schemaRef: { name: web-service-component }
+  defaultJob: ship
+  defaultProfile: verify
+  jobs:
+    - name: ship
+      templateRef: { name: web-service-ship }
+  profiles:
+    - name: verify
+      profileRef: { name: web-service-verify }
+    - name: release
+      profileRef: { name: web-service-release }
