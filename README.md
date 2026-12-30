@@ -79,6 +79,7 @@ cd acme-shop && orun plan
 - [Create a workspace and build a product from a baseline](#create-a-workspace-and-build-a-product-from-a-baseline)
 - [The command tree](#the-command-tree)
 - [How it works](#how-it-works)
+- [Use Orunbase in OpenCode](#use-orunbase-in-opencode)
 - [Documentation](#documentation)
 - [Project status and roadmap](#project-status-and-roadmap)
 - [Community and contributing](#community-and-contributing)
@@ -343,6 +344,22 @@ Read more: [How orun works](https://orun.dev/docs/overview/how-orun-works/),
 [the resource model](https://orun.dev/docs/overview/resource-model/),
 [design principles](https://orun.dev/docs/principles/),
 [architecture](https://orun.dev/docs/architecture/internals/).
+
+## Use Orunbase in OpenCode
+
+The [`orunbase`](https://www.npmjs.com/package/orunbase) plugin connects
+[OpenCode](https://opencode.ai) 2 to your Orunbase workspace, so you can ask about
+your services, runs and logs, tasks, and audit log. It is read-only, and you sign
+in with your own Orunbase account.
+
+```bash
+opencode plugin add orunbase
+opencode mcp auth orunbase
+```
+
+The source is in [`plugins/opencode`](plugins/opencode), and the
+[OpenCode guide](https://docs.orunbase.com/getting-started/opencode) covers the
+Orunbase skills as well.
 
 ## Documentation
 
