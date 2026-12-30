@@ -1,0 +1,24 @@
+{
+  "name": "orunbase",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connect OpenCode to your Orunbase workspace: services, runs and logs, tasks, audit and usage. Read-only.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "orunbase",
+    "mcp"
+  ],
+  "homepage": "https://docs.orunbase.com/getting-started/opencode",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "^2.0.27"
+  }
+}
