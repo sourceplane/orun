@@ -132,6 +132,9 @@ type RepoLink struct {
 	NamespaceKind string `yaml:"namespaceKind,omitempty"`
 	RepoID        string `yaml:"repoId,omitempty"`
 	LinkedAt      string `yaml:"linkedAt,omitempty"`
+	// Unconfirmed is what the server said when the link was made. It can be
+	// confirmed since, so ask before relying on it.
+	Unconfirmed bool `yaml:"unconfirmed,omitempty"`
 }
 
 // BackendBootstrap holds non-secret metadata written by `orun backend init`.

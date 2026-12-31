@@ -68,6 +68,9 @@ func runConnect(backendFlag string, device bool, orgSlug string, noLink bool) er
 			verb = "linked"
 		}
 		fmt.Printf("%s %s this repo → %s\n", ui.Green(color, "✓"), verb, repoLinkLabel(link))
+		if created && link.Unconfirmed {
+			fmt.Print("  The link is not confirmed.\n" + unconfirmedLinkHint)
+		}
 	}
 	return nil
 }
