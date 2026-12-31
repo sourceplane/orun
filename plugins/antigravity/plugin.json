@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "orunbase",
+  "displayName": "Orunbase",
+  "version": "0.1.0",
+  "description": "Ask about your Orunbase workspace: why a run failed, which services you have and what work is open. Read-only, with browser sign-in.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Why did my last Orunbase run fail?",
+    "List the services in my Orunbase workspace",
+    "Show the open tasks in my Orunbase workspace"
+  ],
+  "author": {
+    "name": "Sourceplane",
+    "url": "https://orunbase.com"
+  },
+  "homepage": "https://docs.orunbase.com/getting-started/antigravity",
+  "repository": "https://github.com/sourceplane/orun",
+  "license": "MIT",
+  "keywords": ["orunbase", "orun", "deployments", "runs", "logs", "service catalog", "audit", "mcp"]
+}

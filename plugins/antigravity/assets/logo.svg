@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Orunbase">
+  <g transform="translate(51.2 51.2) scale(8.5333)">
+    <rect width="48" height="48" rx="11" fill="#171717"/>
+    <g transform="translate(24 24) scale(0.82) translate(-24 -24)">
+      <path d="M5.06 31.58 A20.4 20.4 0 1 1 42.94 31.58 Z" fill="#FAFAFA"/>
+      <path d="M10.43 39.23 A20.4 20.4 0 0 0 37.57 39.23 Z" fill="#E3B34C"/>
+    </g>
+  </g>
+</svg>
