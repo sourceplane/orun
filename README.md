@@ -179,15 +179,11 @@ missing.
 Other ways to install:
 
 ```bash
-# go install (Go 1.25+)
-go install github.com/sourceplane/orun/cmd/orun@latest
-
-# from source
+# from source (Go 1.25+)
 git clone https://github.com/sourceplane/orun.git && cd orun && make build
 
-# as a pinned kiox provider, or under Docker
+# as a pinned kiox provider
 kiox init demo && kiox --workspace demo add ghcr.io/sourceplane/orun:v2.73.4 as orun
-docker run --rm -v "$PWD":/work -w /work ghcr.io/sourceplane/orun:v2.73.4 plan
 ```
 
 A release archive can be verified and installed by hand; see
@@ -200,9 +196,9 @@ git clone https://github.com/sourceplane/orun.git && cd orun && make build
 
 ./orun validate --intent examples/intent.yaml        # 1. validate intent and components
 ./orun plan --intent examples/intent.yaml --view dag # 2. compile the platform state
-./orun run --plan .orun/plans/latest.json --dry-run  # 3. preview convergence
-./orun run --changed --base main                     # 4. converge only what this commit changed
-./orun status                                        # 5. read the result; bare `orun` opens the TUI
+./orun run --intent examples/intent.yaml --dry-run   # 3. preview convergence
+./orun run --intent examples/intent.yaml --changed --base main  # 4. converge only what this commit changed
+./orun status --intent examples/intent.yaml          # 5. read the result; bare `orun` opens the TUI
 ```
 
 The full walkthrough is the
