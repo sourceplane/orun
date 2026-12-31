@@ -8,7 +8,8 @@ import (
 
 // A dev server runs the repository's code, so it never gets the box's
 // secrets (PB-12): the session's credential, the model and forge tokens, and
-// anything named like a secret. orun's redaction (internal/redact) works on
+// anything named like a secret. GIT_CONFIG_* carries the pass that git reaches
+// GitHub with. orun's redaction (internal/redact) works on
 // values, not names, so the name policy is here.
 
 // secretNames are stripped by exact name.
@@ -21,7 +22,7 @@ var secretNames = map[string]bool{
 
 // secretPrefixes and secretSuffixes are stripped by shape.
 var (
-	secretPrefixes = []string{"ANTHROPIC_", "OPENROUTER_", "GH_"}
+	secretPrefixes = []string{"ANTHROPIC_", "OPENROUTER_", "GH_", "GIT_CONFIG_"}
 	secretSuffixes = []string{"_TOKEN", "_KEY", "_SECRET", "_PASSWORD", "_CREDENTIALS"}
 )
 

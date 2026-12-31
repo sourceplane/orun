@@ -216,3 +216,17 @@ func readFileIfExists(path string) (string, error) {
 	b, err := os.ReadFile(path)
 	return string(b), err
 }
+
+// Through the platform's gateway git asks for no credential, and none is minted
+// for one that asks.
+func TestGitCredentialGetStaysSilentThroughTheGateway(t *testing.T) {
+	var calls int32
+	door := stubDoor(t, &calls, http.StatusOK)
+	env := groundedEnv(t, door.URL)
+	env["ORUN_SESSION_TOKEN"] = "obp_pass"
+	env["ORUN_GITHUB_API_URL"] = door.URL + "/github"
+	out, _ := runHelper(t, "get", boundRequest, env)
+	if out != "" || atomic.LoadInt32(&calls) != 0 {
+		t.Fatalf("answered %q after %d calls", out, calls)
+	}
+}

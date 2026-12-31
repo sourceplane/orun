@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -152,7 +153,7 @@ func resolveRepoFromEnv() string {
 // detectRepoFromGitRemote tries to parse owner/repo from git remote origin.
 func detectRepoFromGitRemote() string {
 	// Best-effort: read from git remote
-	data, err := execCommand("git", "remote", "get-url", "origin")
+	data, err := execCommand("git", githubapi.OriginURLArgs()...)
 	if err != nil {
 		return ""
 	}

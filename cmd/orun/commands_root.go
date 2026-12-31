@@ -320,4 +320,5 @@ func init() {
 	registerAgentCommand(rootCmd)
 	registerPreviewCommand(rootCmd)
 	registerGitCredentialCommand(rootCmd)
+	registerGhCommand(rootCmd)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"os"
@@ -64,13 +65,16 @@ func IsRemoteRef(ref string) bool {
 
 // githubAPIBase is overridable for tests (and GHES) via ORUN_GITHUB_API_URL.
 func githubAPIBase() string {
-	if v := strings.TrimSpace(os.Getenv("ORUN_GITHUB_API_URL")); v != "" {
+	if v := strings.TrimSpace(os.Getenv(githubapi.BaseEnv)); v != "" {
 		return strings.TrimRight(v, "/")
 	}
-	return "https://api.github.com"
+	return githubapi.DefaultBase
 }
 
 func githubToken() string {
+	if pass, ok := githubapi.GatewayPass(); ok {
+		return pass
+	}
 	for _, k := range []string{"GITHUB_TOKEN", "GH_TOKEN"} {
 		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
 			return v

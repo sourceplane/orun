@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"os"
@@ -944,7 +945,12 @@ func (e *Engine) executeUsesStep(ctx ExecContext, state *jobState, scope *scope,
 		}
 	}
 
-	resolved, err := e.resolveAction(firstNonEmptyContext(ctx.Context), scope.baseActionDir, state.github.APIURL, state.github.Token, useValue)
+	apiURL, token := state.github.APIURL, state.github.Token
+	if pass, ok := githubapi.GatewayPass(); ok && token == "" {
+		// To download the action. The action itself is told of neither.
+		apiURL, token = githubapi.Base(), pass
+	}
+	resolved, err := e.resolveAction(firstNonEmptyContext(ctx.Context), scope.baseActionDir, apiURL, token, useValue)
 	if err != nil {
 		return stepExecutionResult{}, err
 	}

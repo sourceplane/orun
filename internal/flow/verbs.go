@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"os"
 	"os/exec"
@@ -142,6 +143,11 @@ func runExec(ctx context.Context, s *Step, vars map[string]any, runDir string, s
 	for _, k := range s.EnvInherit {
 		if v, ok := os.LookupEnv(k); ok {
 			env = append(env, k+"="+v)
+		}
+		// A session that holds no GitHub token reaches GitHub another way: a
+		// step that asked for the token gets that.
+		if k == "GITHUB_TOKEN" || k == "GH_TOKEN" {
+			env = append(env, githubapi.GatewayEnv()...)
 		}
 	}
 	for k, raw := range s.Env {

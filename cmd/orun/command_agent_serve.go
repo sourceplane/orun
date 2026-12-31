@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"os"
 	"os/exec"
@@ -353,7 +354,9 @@ change as a preview_changed event. ORUN_PREVIEW=off turns that off.`,
 			if line := sessionManifestEnv(task, sessionID, skillPins); line != "" {
 				cc.Env = append(cc.Env, line)
 			}
-			if workdir != "" {
+			// KB7: through the gateway there is no token, and none is seeded. A
+			// pass named GITHUB_TOKEN would be sent to github.com and refused.
+			if _, gateway := githubapi.GatewayPass(); workdir != "" && !gateway {
 				if tok, tErr := mintHarnessGitToken(ctx); tErr == nil {
 					cc.Env = append(cc.Env, "GITHUB_TOKEN="+tok)
 				} else {

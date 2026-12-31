@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"fmt"
+	"github.com/sourceplane/orun/internal/githubapi"
 	"io"
 	"net/http"
 	"os"
@@ -11,8 +12,7 @@ import (
 )
 
 const (
-	defaultBaseURL = "https://api.github.com"
-	userAgent      = "orun"
+	userAgent = "orun"
 )
 
 // Client is a GitHub API client for artifact operations.
@@ -40,7 +40,7 @@ func NewClient(ctx context.Context, repo string, opts ...ClientOption) (*Client,
 
 	c := &Client{
 		repo:    repo,
-		baseURL: defaultBaseURL,
+		baseURL: githubapi.Base(),
 		http:    http.DefaultClient,
 	}
 
@@ -94,6 +94,9 @@ func WithRetryConfig(cfg RetryConfig) ClientOption {
 
 // resolveToken resolves a GitHub token from environment or gh CLI.
 func resolveToken(ctx context.Context) (string, error) {
+	if pass, ok := githubapi.GatewayPass(); ok {
+		return pass, nil
+	}
 	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
 		return token, nil
 	}

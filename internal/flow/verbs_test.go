@@ -121,3 +121,27 @@ steps:
 		t.Fatalf("envInherit: %#v", res.Steps["a"].Outputs)
 	}
 }
+
+// A session that holds no GitHub token: the step that asks for one gets the way
+// to the platform's gateway, and no other step does.
+func TestRunVerbEnvInheritThroughTheGateway(t *testing.T) {
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Setenv("ORUN_TOKEN_FILE", "")
+	t.Setenv("ORUN_SESSION_TOKEN", "obp_pass")
+	t.Setenv("ORUN_GITHUB_API_URL", "http://git.orun.internal/github")
+	res := run(t, `apiVersion: orun.dev/v1
+kind: Workflow
+metadata: { name: x }
+steps:
+  - name: a
+    run: ["/bin/sh", "-c", "echo [$ORUN_GITHUB_API_URL][$ORUN_SESSION_TOKEN]"]
+    envInherit: [GITHUB_TOKEN]
+    outputs: { t: "stdout.trim()" }
+  - name: b
+    run: ["/bin/sh", "-c", "echo [$ORUN_GITHUB_API_URL][$ORUN_SESSION_TOKEN]"]
+    outputs: { t: "stdout.trim()" }
+`, RunOptions{})
+	if a, b := res.Steps["a"].Outputs["t"], res.Steps["b"].Outputs["t"]; a != "[http://git.orun.internal/github][obp_pass]" || b != "[][]" {
+		t.Fatalf("got %v and %v", a, b)
+	}
+}
