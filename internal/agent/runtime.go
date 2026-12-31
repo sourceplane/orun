@@ -59,6 +59,9 @@ type RunOptions struct {
 	// (streaming partial text). Deltas never enter the session log
 	// (attach-protocol.md §4); this is their only exit. Must not block.
 	ObserveDelta func(driver.Event)
+	// Hide, when set, takes the credentials this process holds out of every
+	// event and of the streaming text.
+	Hide *Hider
 	// Seal, when set with a ref store, makes Run seal an AgentSessionSnapshot
 	// on terminal state and point refs/agents/sessions/<id> at it (AG4). The
 	// SessionID/Segments/Outcome are filled by the runtime; the caller
@@ -123,6 +126,7 @@ func Run(ctx context.Context, store objectstore.ObjectStore, opts RunOptions) (R
 		return RunResult{}, fmt.Errorf("agent: run driver nil")
 	}
 	log := NewSessionLog(opts.SessionID)
+	log.Hide(opts.Hide)
 	if opts.Observe != nil {
 		log.Observe(opts.Observe)
 	}
@@ -308,6 +312,7 @@ func (l *runLoop) foldEvent(e driver.Event) {
 	case driver.EventDelta:
 		// Wire-only: relayed to heads, never logged (attach-protocol.md §4).
 		if opts.ObserveDelta != nil {
+			e.Text = opts.Hide.Text(e.Text)
 			opts.ObserveDelta(e)
 		}
 	case driver.EventHarness:
